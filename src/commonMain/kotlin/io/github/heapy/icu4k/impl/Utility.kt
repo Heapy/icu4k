@@ -1,4 +1,5 @@
 // © 2016 and later: Unicode, Inc. and others.
+// Copyright (C) 1996-2015, International Business Machines Corporation and others. All Rights Reserved.
 // SPDX-License-Identifier: Unicode-3.0
 package io.github.heapy.icu4k.impl
 
@@ -6,6 +7,55 @@ import io.github.heapy.icu4k.text.UTF16
 
 /** Shared ICU string, escaping and append utilities. */
 internal object Utility {
+    fun arrayEquals(source: Any?, target: Any?): Boolean = when (source) {
+        is Array<*> -> target is Array<*> && source.size == target.size &&
+            arrayRegionMatches(source, 0, target, 0, source.size)
+        is IntArray -> target is IntArray && source.contentEquals(target)
+        is ByteArray -> target is ByteArray && source.contentEquals(target)
+        is DoubleArray -> target is DoubleArray && source.size == target.size &&
+            arrayRegionMatches(source, 0, target, 0, source.size)
+        else -> source == target
+    }
+
+    private inline fun region(
+        size: Int, start: Int, otherSize: Int, other: Int, length: Int, same: (Int, Int) -> Boolean,
+    ): Boolean {
+        var j = other
+        for (i in start until start + length) {
+            if (i !in 0 until size || j !in 0 until otherSize) throw IndexOutOfBoundsException()
+            if (!same(i, j++)) return false
+        }
+        return true
+    }
+
+    fun arrayRegionMatches(a: Array<*>, start: Int, b: Array<*>, other: Int, length: Int): Boolean =
+        region(a.size, start, b.size, other, length) { i, j -> arrayEquals(a[i], b[j]) }
+
+    fun arrayRegionMatches(a: IntArray, start: Int, b: IntArray, other: Int, length: Int): Boolean =
+        region(a.size, start, b.size, other, length) { i, j -> a[i] == b[j] }
+
+    fun arrayRegionMatches(a: CharArray, start: Int, b: CharArray, other: Int, length: Int): Boolean =
+        region(a.size, start, b.size, other, length) { i, j -> a[i] == b[j] }
+
+    fun arrayRegionMatches(a: DoubleArray, start: Int, b: DoubleArray, other: Int, length: Int): Boolean =
+        region(a.size, start, b.size, other, length) { i, j -> a[i] == b[j] }
+
+    fun arrayRegionMatches(a: ByteArray, start: Int, b: ByteArray, other: Int, length: Int): Boolean =
+        region(a.size, start, b.size, other, length) { i, j -> a[i] == b[j] }
+
+    fun sameObjects(a: Any?, b: Any?): Boolean = a === b
+    fun <T : Comparable<T>> checkCompare(a: T?, b: T?): Int = compareValues(a, b)
+    fun checkHash(a: Any?): Int = a?.hashCode() ?: 0
+
+    fun arrayToRLEString(a: IntArray): String = ICUDataRLE.encode(a)
+    fun arrayToRLEString(a: ShortArray): String = ICUDataRLE.encode(a)
+    fun arrayToRLEString(a: CharArray): String = ICUDataRLE.encode(a)
+    fun arrayToRLEString(a: ByteArray): String = ICUDataRLE.encode(a)
+    fun RLEStringToIntArray(s: String): IntArray = ICUDataRLE.ints(s)
+    fun RLEStringToShortArray(s: String): ShortArray = ICUDataRLE.shorts(s)
+    fun RLEStringToCharArray(s: String): CharArray = ICUDataRLE.chars(s)
+    fun RLEStringToByteArray(s: String): ByteArray = ICUDataRLE.bytes(s)
+
     fun <T : Appendable> appendNumber(result: T, number: Int, radix: Int, minDigits: Int): T {
         if(radix<2 || radix>36)throw IllegalArgumentException("Illegal radix $radix")
         var absolute=number
