@@ -294,11 +294,22 @@ internal class CharsetMBCSEncoder(val converter: MBCSConverterData) : CharsetEnc
         if (table.extIndexes != null) return kotlin.math.abs(MBCSFromUnicodeExtension.simpleMatch(table.extIndexes, cp, valueOut, fallback))
         return 0
     }
-    override fun cbFromUWriteSub(source: CharsetCharBuffer, target: BinaryBuffer, offsets: CharsetIntBuffer?): CharsetCoderResult {
+    override fun cbFromUWriteSub(source: CharsetCharBuffer, target: BinaryBuffer, offsets: CharsetIntBuffer?): CharsetCoderResult =
+        writeSubstitution(source, target, offsets, converter.subChar1)
+
+    fun writeSubstitution(
+        source: CharsetCharBuffer, target: BinaryBuffer, offsets: CharsetIntBuffer?, singleByte: Byte,
+    ): CharsetCoderResult {
         val sub: ByteArray
         var length: Int
-        if (converter.subChar1 != 0.toByte() && (if (table.extIndexes != null) useSubChar1 else invalidUCharBuffer[0].code <= 255)) { sub = byteArrayOf(converter.subChar1); length = 1 }
-        else { sub = converter.subChar; length = converter.subCharLength }
+        val useSingle = if (table.extIndexes != null) useSubChar1 else invalidUCharBuffer[0].code <= 255
+        if (singleByte != 0.toByte() && useSingle) {
+            sub = byteArrayOf(singleByte)
+            length = 1
+        } else {
+            sub = converter.subChar
+            length = converter.subCharLength
+        }
         useSubChar1 = false
         if (table.outputType.toInt() == 12) {
             val buffer = ByteArray(4); var i = 0
