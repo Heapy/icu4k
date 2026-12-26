@@ -1202,6 +1202,7 @@ internal object CoreResourceRegistry {
         "windows-936-2000.cnv" to 37,
         "windows-949-2000.cnv" to 37,
         "windows-950-2000.cnv" to 37,
+        "confusables.cfu" to 37,
     )
     val names: Set<String> get() = groups.keys
     fun getBytes(name: String): ByteArray? = when (groups[name]) {
@@ -2554,6 +2555,7 @@ internal object CoreResourceRegistry {
         "windows-936-2000.cnv" -> CharsetWindows9362000Data.copy()
         "windows-949-2000.cnv" -> CharsetWindows9492000Data.copy()
         "windows-950-2000.cnv" -> CharsetWindows9502000Data.copy()
+        "confusables.cfu" -> ConfusablesData.copy()
         else -> null
     }
 }
