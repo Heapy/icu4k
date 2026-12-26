@@ -23,6 +23,23 @@ See [porting scope](docs/PORTING.md) for measured source size and stages.
 See the [ICU4J bug tracker](docs/ICU4J_BUGS.md) for upstream findings and reproductions.
 Unicode's upstream license and third-party notices are retained in LICENSE.
 
+### MessageFormat 2
+
+```kotlin
+import io.github.heapy.icu4k.message2.MessageFormatter
+import io.github.heapy.icu4k.util.ULocale
+
+val message = MessageFormatter.builder()
+    .setLocale(ULocale("en"))
+    .setPattern(".input {\$n :number} .match \$n one {{one book}} * {{{\$n} books}}")
+    .build()
+println(message.formatToString(mapOf("n" to 3))) // 3 books
+```
+
+Use `formatToString` for text. The experimental formatted-message API
+does not expose field positions. See [porting scope](docs/PORTING.md)
+for common API differences and test coverage.
+
 ### Character encodings
 
 ```kotlin

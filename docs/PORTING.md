@@ -12664,3 +12664,22 @@ regressions cover alias execution and deferred factory failure.
 - Run `./gradlew jvmTest --tests '*Charset*'` to compare against the pinned
   provider and detector. Common tests include fixed byte vectors and split
   input across JVM, JS and Native.
+
+### Text, messages and recurring dates
+
+- `Segmenter` exposes lazy Kotlin sequences for segments and boundaries.
+  `PersonNameFormatter` uses `ULocale` and passes a mutable modifier set to
+  `PersonName`. JVM tests compare locale, display order, usage, length and
+  formality combinations with ICU4J.
+- MessageFormat 2 includes parsing, data model validation, serialization,
+  declarations, selectors, bidi isolation and custom functions. Registry
+  dispatch on values checks `KClass.isInstance`. A class-only lookup cannot
+  infer arbitrary supertypes on all targets. The experimental `format` returns
+  plain text without attributes. ICU4J 78.3 throws for that method.
+- The legacy text APIs include SCSU compression, script runs, composed
+  character iteration, compact decimal and scientific formatting. The
+  numeric time-scale converter uses signed 64-bit ticks.
+- Chinese dates, Gregorian and Hebrew holiday rules and both Easter
+  calculations run in common code. Holiday tables reproduce the pinned
+  historical ICU resources. They do not track current public holidays.
+  See [ICU4J-012](ICU4J_BUGS.md) for range traversal differences.
