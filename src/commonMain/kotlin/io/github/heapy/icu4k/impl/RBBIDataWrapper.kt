@@ -7,7 +7,7 @@ import io.github.heapy.icu4k.util.CodePointTrie
 import io.github.heapy.icu4k.util.ICUUncheckedIOException
 
 /** Compiled ICU break rules; offsets are relative to the rule header. */
-internal class RBBIDataWrapper private constructor() {
+class RBBIDataWrapper private constructor() {
     class RBBIDataHeader {
         var fMagic = 0
         var fFormatVersion = ByteArray(4)
@@ -79,7 +79,67 @@ internal class RBBIDataWrapper private constructor() {
     lateinit var fStatusTable: IntArray
     fun getRowIndex(state: Int): Int = state * (fHeader.fCatCount + NEXTSTATES)
 
+    fun dump(out: Appendable) {
+        val forward = fFTable ?: throw NullPointerException()
+        out.appendLine("RBBI Data Wrapper dump ...").appendLine()
+        out.appendLine("Forward State Table")
+        dumpTable(out, forward)
+        out.appendLine("Reverse State Table")
+        dumpTable(out, fRTable)
+        dumpCategories(out)
+        out.appendLine("Source Rules: $fRuleSource")
+    }
+
+    private fun dumpTable(out: Appendable, table: RBBIStateTable?) {
+        if (table == null || table.fTable.isEmpty()) {
+            out.appendLine("  -- null -- ")
+            return
+        }
+        val header = buildString {
+            append(" Row  Acc Look  Tag")
+            repeat(fHeader.fCatCount) { append(intToString(it, 5)) }
+        }
+        out.appendLine(header).appendLine("-".repeat(header.length))
+        repeat(table.fNumStates) { state ->
+            val start = getRowIndex(state)
+            out.append(intToString(state, 4))
+            repeat(fHeader.fCatCount + NEXTSTATES) { column ->
+                val value = table.fTable[start + column].code
+                out.append(if (column < TAGSIDX && value == 0) "     " else intToString(value, 5))
+            }
+            out.appendLine()
+        }
+        out.appendLine()
+    }
+
+    private fun dumpCategories(out: Appendable) {
+        out.appendLine().appendLine("Character Categories").appendLine("--------------------")
+        val lines = Array(fHeader.fCatCount + 1) { StringBuilder() }
+        val lastBreak = IntArray(lines.size)
+        for (range in fTrie) {
+            val category = range.getValue()
+            if (category !in lines.indices) {
+                out.appendLine("Error, bad category ${category.toString(16)} for char ${range.getStart().toString(16)}")
+                break
+            }
+            val line = lines[category]
+            if (range.getEnd() != 0x10ffff && line.length > lastBreak[category] + 70) {
+                lastBreak[category] = line.length + 10
+                line.append("\n       ")
+            }
+            line.append(' ').append(range.getStart().toString(16))
+            if (range.getEnd() != range.getStart()) line.append('-').append(range.getEnd().toString(16))
+        }
+        for (index in lines.indices) out.append(intToString(index, 5)).append("  ").appendLine(lines[index])
+        out.appendLine()
+    }
+
     companion object {
+        fun equals(left: RBBIStateTable?, right: RBBIStateTable?): Boolean = left == right
+        fun intToString(n: Int, width: Int): String = n.toString().padStart(width)
+        fun charToString(n: Char, width: Int): String = n.toString().padStart(width)
+        fun intToHexString(n: Int, width: Int): String = n.toUInt().toString(16).padStart(width)
+
         const val DATA_FORMAT = 0x42726b20
         const val FORMAT_VERSION = 0x06000000
         const val DH_SIZE = 20

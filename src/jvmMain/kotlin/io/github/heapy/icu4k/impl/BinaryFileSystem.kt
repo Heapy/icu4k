@@ -18,11 +18,11 @@ private object JvmBinaryFileSystem : BinaryFileSystem {
     override fun listFiles(path: String): List<BinaryFileEntry>? = File(path).listFiles()?.map { BinaryFileEntry(it.name, it.path, it.isDirectory) }
     override fun mapFile(path: String): BinaryBuffer? = try {
         val file = FileInputStream(path)
-        try { BinaryBuffer(MappedStorage(file.channel.map(FileChannel.MapMode.READ_ONLY, 0, file.channel.size()))) }
+        try { BinaryBuffer(JvmByteBufferStorage(file.channel.map(FileChannel.MapMode.READ_ONLY, 0, file.channel.size()))) }
         finally { file.close() }
     } catch (failure: IOException) { System.err.println(failure); null }
 }
-private class MappedStorage(private val data: ByteBuffer) : BinaryBufferStorage {
+internal class JvmByteBufferStorage(private val data: ByteBuffer) : BinaryBufferStorage {
     override val size: Int get() = data.capacity()
     override fun get(index: Int): Byte = data.get(index)
     override fun set(index: Int, value: Byte): Unit = throw UnsupportedOperationException("Read-only buffer")

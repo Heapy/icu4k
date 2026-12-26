@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Unicode-3.0
 package io.github.heapy.icu4k.text
 
+import io.github.heapy.icu4k.impl.ICUDebug
 import io.github.heapy.icu4k.impl.RBBIDataWrapper
 import io.github.heapy.icu4k.impl.RBBIRuleEngine
 import io.github.heapy.icu4k.impl.breakiter.LanguageBreakEngineRegistry
@@ -9,11 +10,18 @@ import io.github.heapy.icu4k.impl.breakiter.RBBIBreakCache
 import io.github.heapy.icu4k.impl.breakiter.RBBIDictionaryCache
 import io.github.heapy.icu4k.util.BinaryBuffer
 
-/** Rule compilation and boundary iteration. Locale factories are being ported. */
+/** Rule compilation and boundary iteration for locale-specific or custom break rules. */
 class RuleBasedBreakIterator private constructor(private val data: RBBIDataWrapper, private val phraseBreaking: Boolean,
                                                   private val registry: LanguageBreakEngineRegistry) : BreakIterator() {
     /** Compiles ICU break-rule syntax into a reusable boundary iterator. */
     constructor(rules: String) : this(RBBIDataWrapper.get(BinaryBuffer(compileRules(rules))), false, LanguageBreakEngineRegistry.shared)
+
+    /** Compiled rules shared with clones. Treat all tables as read-only. */
+    val fRData: RBBIDataWrapper get() = data
+
+    fun dump(out: Appendable?) {
+        if (out != null) data.dump(out) else print(buildString { data.dump(this) })
+    }
 
     private var engine = RBBIRuleEngine(data, StringCharacterIterator(""))
     private var dictionary = RBBIDictionaryCache(engine.text, data, registry::get, phraseBreaking)
@@ -89,6 +97,7 @@ class RuleBasedBreakIterator private constructor(private val data: RBBIDataWrapp
     override fun hashCode(): Int = data.fRuleSource.hashCode()
     override fun toString(): String = data.fRuleSource
     companion object {
+        val fDebugEnv: String? = if (ICUDebug.enabled("rbbi")) ICUDebug.value("rbbi") else null
         /** Compiles rules to ICU binary data without platform stream dependencies. */
         fun compileRules(rules: String): ByteArray = RBBIRuleBuilder.compileRules(rules)
 
