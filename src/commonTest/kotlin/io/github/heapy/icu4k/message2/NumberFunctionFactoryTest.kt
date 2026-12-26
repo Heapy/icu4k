@@ -18,6 +18,8 @@ class NumberFunctionFactoryTest {
         assertEquals("$3.00", create("currency", "currency" to "USD").formatToString(3, emptyMap()))
         assertEquals("12%", create("percent").formatToString(0.12, emptyMap()))
         assertEquals("5", create("offset", "subtract" to 3).formatToString(8, emptyMap()))
+        assertEquals("5.75", create("offset", "subtract" to 3).formatToString(8.75, emptyMap()))
+        assertEquals("4,294,967,296.5", create("number").formatToString(4294967296.5, emptyMap()))
         assertFailsWith<IllegalArgumentException> { create("offset").format(1, emptyMap()) }
         assertFailsWith<IllegalArgumentException> { create("currency").format(1, emptyMap()) }
     }

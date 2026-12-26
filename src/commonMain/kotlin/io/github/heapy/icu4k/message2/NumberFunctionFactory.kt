@@ -92,19 +92,22 @@ internal class NumberFunctionFactory(private val kind: String) : FunctionFactory
             }
             val percent = kind == "percent"
             val integer = kind == "integer"
+            fun floating(n: Double): Double {
+                val base = if (integer) floor(n) else n
+                return (base - offset + operand) * if (percent) 100 else 1
+            }
             return when (value) {
                 null -> throw NullPointerException(NULL_ARGUMENT)
                 is Long -> (value - offset + operand) * if (percent) 100 else 1
+                // Kotlin/JS represents both Double and Int as JavaScript numbers.
+                is Double -> floating(value)
                 is Int -> (value - offset + operand) * if (percent) 100 else 1
                 is BigDecimal -> {
                     var n = if (percent) value.multiply(BigDecimal.valueOf(100L)) else value
                     n = n.subtract(BigDecimal.valueOf(offset.toLong()))
                     if (operand == 0) n else n.add(BigDecimal.valueOf(operand.toLong()))
                 }
-                is Number -> {
-                    val n = if (integer) floor(value.toDouble()) else value.toDouble()
-                    (n - offset + operand) * if (percent) 100 else 1
-                }
+                is Number -> floating(value.toDouble())
                 is CurrencyAmount -> value.getNumber()
                 else -> {
                     val n = OptUtils.asNumber(value.toString(), strict, "argument") ?: return null
