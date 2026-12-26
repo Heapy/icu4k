@@ -81,7 +81,8 @@ class SpoofCheckerOracleTest {
         val b = SpoofChecker.Builder().setData(StringReader(map)).build()
         assertEquals(a.hashCode(), b.hashCode())
         assertEquals(a.getSkeleton("ABCD"), b.getSkeleton("ABCD"))
-        for (invalid in listOf("incorrect", "#x\n0041 ; 0061 ; QQ", " 110000 ; 0000 ; MA", "  0000 ; 110000 ; MA")) {
+        for (invalid in listOf("incorrect", "#x\n0041 ; 0061 ; QQ", " 110000 ; 0000 ; MA", "  0000 ; 110000 ; MA",
+            "# x\n  0041 ;\t0041 110000 ; MA")) {
             val original = assertFailsWith<ParseException> { Source.Builder().setData(StringReader(invalid)) }
             val port = assertFailsWith<ParseException> { SpoofChecker.Builder().setData(invalid) }
             assertEquals(original.errorOffset, port.errorOffset, invalid)

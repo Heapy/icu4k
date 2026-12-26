@@ -83,7 +83,9 @@ internal class ConfusableData private constructor(
                     val cp = value.toIntOrNull(16)
                     if (cp == null || cp > 0x10ffff) {
                         val invalid = if (field == 1 || cp == null) value else cp.toString(16)
-                        throw ParseException("Confusables, line ${i + 1}: Bad code point: $invalid", start + match.groups[field]!!.range.first)
+                        val column = if (field == 1) line.length - content.length
+                            else line.indexOf(match.groupValues[2], line.indexOf(';') + 1)
+                        throw ParseException("Confusables, line ${i + 1}: Bad code point: $invalid", start + column)
                     }
                     return cp
                 }

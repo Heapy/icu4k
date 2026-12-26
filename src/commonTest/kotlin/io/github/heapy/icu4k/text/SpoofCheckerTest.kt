@@ -86,6 +86,10 @@ class SpoofCheckerTest {
         assertEquals("BC😀!", checker.getSkeleton("AD!"))
         val failure = assertFailsWith<ParseException> { SpoofChecker.Builder().setData("# x\n110000 ; 0000 ; MA") }
         assertEquals(4, failure.getErrorOffset())
+        val mapping = assertFailsWith<ParseException> {
+            SpoofChecker.Builder().setData("# x\n  0041 ;\t0041 110000 ; MA")
+        }
+        assertEquals(13, mapping.getErrorOffset())
         assertFailsWith<IllegalArgumentException> {
             SpoofChecker.Builder().setData("0041 ; " + "0042 ".repeat(257) + "; MA")
         }
