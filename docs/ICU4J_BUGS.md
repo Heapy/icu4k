@@ -51,6 +51,7 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-009](#icu4j-009-javatimezone-clone-retains-the-original-calendar-zone) | JavaTimeZone clone offset queries retain the original wrapped zone | Reproduced behavior; contract review pending | Medium | Not submitted |
 | [ICU4J-010](#icu4j-010-chronolocaldatetime-conversion-recurses-without-an-overload) | ChronoLocalDateTime conversion recurses indefinitely | Reproduced defect | High | Not submitted |
 | [ICU4J-011](#icu4j-011-charsetmatch-loops-at-the-stream-length-limit) | CharsetMatch loops when stream decoding reaches the requested limit | Reproduced defect | High | Not submitted |
+| [ICU4J-012](#icu4j-012-rangedaterule-repeats-a-range-and-inverts-membership) | RangeDateRule repeats a range and inverts membership | Reproduced defect | High | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -559,6 +560,42 @@ public class CharsetLimitRepro {
 
 ICU4K stops at the documented limit. `CharsetDetectorTest` covers positive,
 zero and negative limits and checks that the reader closes its source.
+
+## ICU4J 012 RangeDateRule repeats a range and inverts membership
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+In `RangeDateRule.firstBetween`, the loop reads `rangeAt(index + 1)` without
+advancing `index`. A second rule with no match can be called indefinitely.
+The guard below throws after two visits. The separate `isBetween` query
+returns true for an empty range because the source tests for a null result.
+
+```java
+import com.ibm.icu.util.*;
+import java.util.Date;
+
+public class RangeRuleRepro {
+    static int visits;
+    public static void main(String[] args) {
+        var ranges = new RangeDateRule();
+        ranges.add(new Date(0), null);
+        ranges.add(new Date(10), new SimpleDateRule(0, 1) {
+            public Date firstBetween(Date a, Date b) {
+                if (++visits > 2) throw new IllegalStateException("repeated range");
+                return null;
+            }
+        });
+        try { ranges.firstBetween(new Date(0), new Date(20)); }
+        catch (IllegalStateException e) { System.out.println(e.getMessage()); }
+        var empty = new RangeDateRule();
+        System.out.println("empty=" + empty.isBetween(new Date(0), new Date(20)));
+    }
+}
+```
+
+Observed output was `repeated range` followed by `empty=true`.
+ICU4K visits each effective range once, limits queries to its active interval,
+and returns true when an occurrence exists. `DateRuleTest` covers transitions,
+empty ranges and a query spanning disabled rules.
 
 ## Upstream handoff
 
