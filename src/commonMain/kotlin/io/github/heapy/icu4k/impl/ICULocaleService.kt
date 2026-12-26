@@ -57,12 +57,7 @@ open class ICULocaleService(name: String? = "") : ICUService(name) {
             current = null
             return false
         }
-        override fun isFallbackOf(idToCheck: String?): Boolean {
-            val parent = canonicalID()!!
-            val child = idToCheck!!
-            if (!child.startsWith(parent)) return false
-            return parent.length == child.length || child[parent.length] == '_'
-        }
+        override fun isFallbackOf(idToCheck: String?): Boolean = LocaleUtility.isFallbackOf(canonicalID()!!, idToCheck!!)
         companion object {
             const val KIND_ANY = -1
             fun createWithCanonicalFallback(primaryID: String?, canonicalFallbackID: String?): LocaleKey? = createWithCanonicalFallback(primaryID, canonicalFallbackID, KIND_ANY)

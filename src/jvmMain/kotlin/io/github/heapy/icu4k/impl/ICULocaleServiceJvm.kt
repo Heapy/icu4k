@@ -4,12 +4,13 @@ package io.github.heapy.icu4k.impl
 
 import java.util.Locale
 
+fun ICULocaleService.getAvailableLocales(): Array<Locale> =
+    getVisibleIDs().map { LocaleUtility.getJavaLocaleFromName(it) }.toTypedArray()
+
 @Suppress("DEPRECATION")
-fun ICULocaleService.getAvailableLocales(): Array<Locale> = getVisibleIDs().map { id ->
-    val first = id.indexOf('_')
-    if (first < 0) Locale(id, "", "") else {
-        val second = id.indexOf('_', first + 1)
-        if (second < 0) Locale(id.substring(0, first), id.substring(first + 1), "")
-        else Locale(id.substring(0, first), id.substring(first + 1, second), id.substring(second + 1))
-    }
-}.toTypedArray()
+fun LocaleUtility.getJavaLocaleFromName(name: String): Locale = split(name, ::Locale)
+
+fun LocaleUtility.isFallbackOf(parent: Locale, child: Locale): Boolean = isFallbackOf(parent.toString(), child.toString())
+
+@Suppress("DEPRECATION")
+fun LocaleUtility.fallback(locale: Locale): Locale? = fallback(locale.language, locale.country, locale.variant, ::Locale)
