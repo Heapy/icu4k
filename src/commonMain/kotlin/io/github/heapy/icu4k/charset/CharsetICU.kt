@@ -103,6 +103,10 @@ internal class CharsetCodec(
                 val imap = name == "IMAP-mailbox-name"
                 CharsetCodec({ CharsetUtf7Decoder(imap) }, { CharsetUtf7Encoder(imap) }, repertoire = ::complete)
             }
+            "SCSU" -> {
+                val scsu = CharsetScsu()
+                CharsetCodec({ scsu.Decoder() }, { scsu.Encoder() }, repertoire = ::complete)
+            }
             "BOCU-1" -> CharsetCodec(::CharsetBocu1Decoder, ::CharsetBocu1Encoder, repertoire = ::complete)
             "HZ" -> {
                 val hz = CharsetHZ()
