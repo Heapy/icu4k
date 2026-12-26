@@ -3,6 +3,7 @@
 @file:OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
 package io.github.heapy.icu4k.text
 
+import io.github.heapy.icu4k.lang.IterableOfInt
 import io.github.heapy.icu4k.lang.UCharacter
 import io.github.heapy.icu4k.lang.UProperty
 import io.github.heapy.icu4k.impl.RuleCharacterIterator
@@ -541,6 +542,35 @@ class UnicodeSet() : UnicodeFilter(), Iterable<String>, Comparable<UnicodeSet>, 
             override fun remove(): Nothing = throw UnsupportedOperationException()
         }
     }
+    /** Shares the mutable range entry of [ranges]. Copy the bounds before retaining them. */
+    fun rangeStream(): Sequence<EntryRange> = ranges().asSequence()
+    fun stringStream(): Sequence<String> = strings().asSequence()
+    fun stream(): Sequence<String> = asSequence()
+    fun codePointStream(): Sequence<Int> = codePoints().asSequence()
+
+    /** Iterate individual code points in ascending order, excluding multi-character strings. */
+    fun codePoints(): IterableOfInt = IterableOfInt { CodePointIterator(list, len - 1) }
+
+    private class CodePointIterator(private val bounds: IntArray, private val lastRange: Int) : IntIterator() {
+        private var position = 0
+        private var start = 0
+        private var limit = 0
+        override fun hasNext(): Boolean = start < limit || position < lastRange
+        override fun nextInt(): Int {
+            if (start >= limit) {
+                if (position >= lastRange) throw NoSuchElementException()
+                start = bounds[position++]
+                limit = bounds[position++]
+            }
+            return start++
+        }
+    }
+
+    fun <T : MutableCollection<in String>> addAllTo(target: T): T = addAllTo(this, target)
+    fun addAllTo(target: Array<String>): Array<String> = addAllTo(this, target)
+    @kotlin.jvm.JvmName("addAllToNullableArray")
+    fun addAllTo(target: Array<String?>): Array<String?> = addAllTo(this, target)
+
     fun addBridges(dontCare: UnicodeSet): UnicodeSet {
         val gaps = UnicodeSet(this).complement().removeAllStrings()
         val iterator = UnicodeSetIterator(gaps)
@@ -783,6 +813,7 @@ class UnicodeSet() : UnicodeFilter(), Iterable<String>, Comparable<UnicodeSet>, 
         patternCache = null
         return this
     }
+    fun addAll(start: Int, end: Int): UnicodeSet = add(start, end)
     fun add(start: Int, end: Int): UnicodeSet { checkFrozen();
         validate(start); validate(end)
         if (start == end) return add(start)
@@ -1381,7 +1412,12 @@ class UnicodeSet() : UnicodeFilter(), Iterable<String>, Comparable<UnicodeSet>, 
             }
             return compare(first, other)
         }
-        fun <T, U : MutableCollection<T>> addAllTo(source: Iterable<T>, target: U): U {
+        fun toArray(set: UnicodeSet): Array<String> {
+            val iterator = set.iterator()
+            return Array(set.size()) { iterator.next() }
+        }
+
+        fun <T, U : MutableCollection<in T>> addAllTo(source: Iterable<T>, target: U): U {
             for (item in source) target.add(item)
             return target
         }
