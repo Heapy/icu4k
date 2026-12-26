@@ -57,6 +57,10 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-015](#icu4j-015-positive-durations-become-past) | One-or-two unit periods lose their direction | Reproduced defect | Medium | Not submitted |
 | [ICU4J-016](#icu4j-016-zero-limits-do-not-reset) | Period builder retains cleared limits | Reproduced defect | Medium | Not submitted |
 | [ICU4J-017](#icu4j-017-subsecond-xml-durations-disappear) | A fractional first XML seconds field is treated as zero | Reproduced defect | Medium | Not submitted |
+| [ICU4J-018](#icu4j-018-unicodemap-ignores-string-keys-in-equality) | Different string entries compare equal with different hashes | Reproduced defect | Medium | Not submitted |
+| [ICU4J-019](#icu4j-019-unicodemap-can-mutate-after-freezing) | setMissing bypasses the frozen flag | Reproduced defect | Medium | Not submitted |
+| [ICU4J-020](#icu4j-020-unicodemapiterator-loses-string-values) | Iterator does not load the value of a string entry | Reproduced defect | Medium | Not submitted |
+| [ICU4J-021](#icu4j-021-unicodemap-export-requires-a-string-key) | Exporting a map with only code points throws | Reproduced defect | Medium | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -704,6 +708,63 @@ System.out.println(format.format(xml.newDuration("PT1.5S"))); // 1 second and 50
 ```
 
 Check the fractional part before discarding the field. ICU4K renders `PT0.5S` as `500 milliseconds` in English. See `DurationFormatTest.xmlFieldsAndFractionalSeconds` and `DurationFormatOracleTest.javaXmlAndLongInputsAcrossResourceLocales`.
+
+## ICU4J 018 UnicodeMap ignores string keys in equality
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`UnicodeMap.equals` compares only code point runs. Its hash includes string entries, violating the equality contract.
+
+```java
+import com.ibm.icu.impl.UnicodeMap;
+var a = new UnicodeMap<String>().put("xy", "x");
+var b = new UnicodeMap<String>().put("xy", "y");
+System.out.println(a.equals(b)); // true
+System.out.println(a.hashCode() == b.hashCode()); // false
+```
+
+Compare the string tables as well as ranges and treat empty and absent tables alike. See `UnicodeMapTest.frozenMapsAndCopiesIncludeStrings`.
+
+## ICU4J 019 UnicodeMap can mutate after freezing
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`setMissing` writes directly into the run array when the requested value is new.
+
+```java
+import com.ibm.icu.impl.UnicodeMap;
+var a = new UnicodeMap<String>().put("xy", "x").freeze();
+a.setMissing("z");
+System.out.println(a.get(1)); // z
+```
+
+Check the frozen flag before modifying any part of the map. ICU4K rejects this call with `UnsupportedOperationException`. See `UnicodeMapTest.frozenMapsAndCopiesIncludeStrings`.
+
+## ICU4J 020 UnicodeMapIterator loses string values
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+Both iteration methods assign the string field and leave the previous value in place.
+
+```java
+import com.ibm.icu.impl.*;
+var map = new UnicodeMap<String>().put("xy", "y");
+var it = new UnicodeMapIterator<String>(map);
+it.next();
+System.out.println(it.getString() + " " + it.value); // xy null
+```
+
+Look up the value whenever the iterator advances to a string. See `UnicodeMapTest.separateStringKeysAndMixedIteration`.
+
+## ICU4J 021 UnicodeMap export requires a string key
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`putAllInto` calls `map.putAll(stringMap)` even when the optional table has never been initialized.
+
+```java
+import com.ibm.icu.impl.UnicodeMap;
+var map = new UnicodeMap<String>().put(10, "x");
+map.putAllInto(new java.util.HashMap<>()); // NullPointerException
+```
+
+Copy the optional table only when present. ICU4K exports strings and code points in a single traversal. See `UnicodeMapTest.frozenMapsAndCopiesIncludeStrings`.
 
 ## Upstream handoff
 
