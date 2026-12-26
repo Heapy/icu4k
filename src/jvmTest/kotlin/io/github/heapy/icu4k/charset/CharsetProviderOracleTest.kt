@@ -21,7 +21,7 @@ class CharsetProviderOracleTest {
     private val canonical = Reference::class.java.getDeclaredField("icuCanonicalName").apply { isAccessible = true }
 
     private fun pending(cs: Reference): Boolean = canonical.get(cs).toString().let {
-        it.startsWith("LMBCS-") || it.startsWith("ISCII,") ||
+        it.startsWith("ISCII,") ||
             it.startsWith("ISO_2022,")
     }
 

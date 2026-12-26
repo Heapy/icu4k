@@ -107,6 +107,11 @@ internal class CharsetCodec(
                 val ct = CharsetCompoundText()
                 CharsetCodec({ ct.Decoder() }, { ct.Encoder() }, repertoire = ct::addUnicodeSet)
             }
+            "LMBCS-1", "LMBCS-2", "LMBCS-3", "LMBCS-4", "LMBCS-5", "LMBCS-6",
+            "LMBCS-8", "LMBCS-11", "LMBCS-16", "LMBCS-17", "LMBCS-18", "LMBCS-19" -> {
+                val lm = CharsetLmbcs(name.substringAfter('-').toInt())
+                CharsetCodec({ lm.Decoder() }, { lm.Encoder() }, repertoire = ::complete)
+            }
             "SCSU" -> {
                 val scsu = CharsetScsu()
                 CharsetCodec({ scsu.Decoder() }, { scsu.Encoder() }, repertoire = ::complete)
