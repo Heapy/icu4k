@@ -16,7 +16,7 @@ class TransliterationParserDependenciesOracleTest {
             assertFalse(pa.equals(a));assertTrue(pa.equals(pa));assertFalse(pa.equals(null))
         }
     }
-    private fun outcome(action:()->Any?):String=try{"OK:"+action()}catch(e:Throwable){"ERR:"+if(e is IndexOutOfBoundsException)"bounds"else e::class.java.simpleName}
+    private fun outcome(action:()->Any?):String=try{"OK:"+action()}catch(e:Throwable){"ERR:"+if(e is IndexOutOfBoundsException)"bounds" else e::class.java.simpleName}
     @Test fun parsingUtilities() {
         val texts=listOf("","0","00","01","09","0x","0xA","0Xff","2147483647","2147483648","9999999999999999","١٢٣","𐒠𐒡","Ab_9","a\u200Cb","𐐀abc","'a;b';c","a\\;b;c","use VARIABLE range 0xF000 0177777;","use  variable range 0 0;")
         for(text in texts)for(start in 0..text.length)for(limit in start..text.length) {

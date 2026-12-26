@@ -7,15 +7,15 @@ import com.ibm.icu.text.ReplaceableString as SourceText
 import com.ibm.icu.text.UnicodeSet as SourceSet
 
 class CompoundTransliteratorOracleTest {
-    private fun error(action:()->Any?):String=try{val v=action();if(v==null||v==Unit)"OK"else "OK:$v"}catch(e:Throwable){"ERR:"+if(e is IndexOutOfBoundsException)"bounds"else e::class.java.simpleName+":"+e.message}
+    private fun error(action:()->Any?):String=try{val v=action();if(v==null||v==Unit)"OK" else "OK:$v"}catch(e:Throwable){"ERR:"+if(e is IndexOutOfBoundsException)"bounds" else e::class.java.simpleName+":"+e.message}
     @Test fun multiplePassesRulesContextAndSourceTargetSets() {
         val compoundClass=Class.forName("com.ibm.icu.text.CompoundTransliterator")
         val constructor=compoundClass.getDeclaredConstructor(java.util.List::class.java,Int::class.javaPrimitiveType).apply{isAccessible=true}
         val ruleGroups=listOf(emptyList(),listOf("ab > X;"),listOf("ab > X;","X > YY;"),listOf("a > AA;","AA > ;","b > XYZ;"),listOf("x{ab}y > Q;","Q > xyz;"),listOf("[ab]+ > Z;","Z > ab;"),listOf("a > |a;","a > A;"))
         for(rules in ruleGroups)for(anonymous in 0..3)for(filter in listOf(null,"[a-z]","[ab]","[]")) {
-            val sourceElements=rules.mapIndexed{i,r->Source.createFromRules(if(i%2==0 || anonymous>1)"%Pass${i+1}"else "Test;Other",r,0)}
+            val sourceElements=rules.mapIndexed{i,r->Source.createFromRules(if(i%2==0 || anonymous>1)"%Pass${i+1}" else "Test;Other",r,0)}
             val elements=rules.mapIndexed{i,r->
-                val id=if(i%2==0 || anonymous>1)"%Pass${i+1}"else "Test;Other"
+                val id=if(i%2==0 || anonymous>1)"%Pass${i+1}" else "Test;Other"
                 val data=TransliteratorParser(TransliterationFactory{_,_->null}).apply{parse(r,0)}.dataVector.single()
                 val state=object:TransliteratorExecutionCore.Input {
                     override val id=id;override var filter:UnicodeSet?=null

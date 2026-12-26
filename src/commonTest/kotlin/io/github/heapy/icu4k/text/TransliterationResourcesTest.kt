@@ -46,7 +46,7 @@ class TransliterationResourcesTest {
         data class Row(val id:String,val type:String,val rules:(()->String)?,val alias:String?,val direction:Int,val visible:Boolean)
         val rows=mutableListOf<Row>()
         TransliterationResourceBootstrap{++rootCalls;root}.register(object:TransliterationResourceBootstrap.Registry {
-            override fun putResource(id:String,rules:()->String,direction:Int,visible:Boolean){rows.add(Row(id,if(visible)"file"else"internal",rules,null,direction,visible))}
+            override fun putResource(id:String,rules:()->String,direction:Int,visible:Boolean){rows.add(Row(id,if(visible)"file" else "internal",rules,null,direction,visible))}
             override fun putAlias(id:String,alias:String,visible:Boolean){rows.add(Row(id,"alias",null,alias,0,visible))}
         })
         assertEquals(1,rootCalls)

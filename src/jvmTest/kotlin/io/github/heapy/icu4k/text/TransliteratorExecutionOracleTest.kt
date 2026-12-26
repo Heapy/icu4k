@@ -20,7 +20,7 @@ class TransliteratorExecutionOracleTest {
         val port=TransliteratorExecutionCore(state)
         init{source.setFilter(filter?.let(::SourceSet));port.setFilter(filter?.let(::UnicodeSet))}
     }
-    private fun error(action:()->Any?):String=try{val v=action();if(v==null||v==Unit)"OK"else "OK:$v"}catch(e:Throwable){"ERR:"+if(e is IndexOutOfBoundsException)"bounds"else e::class.java.simpleName+":"+e.message}
+    private fun error(action:()->Any?):String=try{val v=action();if(v==null||v==Unit)"OK" else "OK:$v"}catch(e:Throwable){"ERR:"+if(e is IndexOutOfBoundsException)"bounds" else e::class.java.simpleName+":"+e.message}
     private fun assertState(st:SourceString,pt:Replaceable,sp:Source.Position,pp:TransliterationPosition,message:String="") {
         assertEquals(st.toString(),pt.toString(),message)
         assertContentEquals(intArrayOf(sp.contextStart,sp.contextLimit,sp.start,sp.limit),intArrayOf(pp.contextStart,pp.contextLimit,pp.start,pp.limit),message)
