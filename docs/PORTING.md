@@ -12645,6 +12645,22 @@ regressions cover alias execution and deferred factory failure.
   encoding/callbacks have no newly introduced iteration or recursion limits.
 - Reproduce with `scripts/oracles/MBCSEncoderGoldens.java`, the pinned ICU4J
   core/charset jars and the upstream charset data directory.
-- This completes the internal MBCS encoder. Remaining algorithmic codec families,
-  charset UnicodeSet/provider integration and public charset/detector APIs are
-  still pending; the full ICU4J port is not complete.
+
+### Common charset provider, selection and detection
+
+- `CharsetProviderICU` resolves the 365 names in the ICU 78.3 alias catalog.
+  Its 230 available converters match the ICU4J provider in order, aliases,
+  replacement bytes, widths and round-trip repertoires. The JVM oracle checks
+  unavailable names too. Resolution stays within ICU data on every target.
+- `CharsetICU` exposes complete conversions and streaming codecs. HZ, UTF-7,
+  IMAP, BOCU-1, SCSU, X11 Compound Text, LMBCS, ISCII and ISO-2022 use
+  common algorithms. `CharsetSelector` intersects compact property vectors
+  indexed by a legacy integer trie. Empty input lists select all available names.
+- `CharsetDetector` ranks 28 recognizers, with four optional IBM variants.
+  Array matches retain the original bytes. `CharsetInput` streams rewind after
+  the 8000-byte sample. `CharsetReader` decodes on demand and owns the stream.
+  Stream length limits follow the documented contract. See
+  [ICU4J-011](ICU4J_BUGS.md#icu4j-011-charsetmatch-loops-at-the-stream-length-limit).
+- Run `./gradlew jvmTest --tests '*Charset*'` to compare against the pinned
+  provider and detector. Common tests include fixed byte vectors and split
+  input across JVM, JS and Native.

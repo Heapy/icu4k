@@ -23,6 +23,23 @@ See [porting scope](docs/PORTING.md) for measured source size and stages.
 See the [ICU4J bug tracker](docs/ICU4J_BUGS.md) for upstream findings and reproductions.
 Unicode's upstream license and third-party notices are retained in LICENSE.
 
+### Character encodings
+
+```kotlin
+import io.github.heapy.icu4k.charset.CharsetICU
+import io.github.heapy.icu4k.charset.CharsetSelector
+import io.github.heapy.icu4k.text.CharsetDetector
+
+val bytes = CharsetICU.forNameICU("Shift_JIS").encode("東京都から東京へ行きます")
+val text = CharsetICU.forNameICU("Shift_JIS").decode(bytes)
+val candidates = CharsetDetector().setText(bytes).detectAll()
+val compatible = CharsetSelector(listOf("ASCII", "UTF-8", "Shift_JIS")).selectForString(text)
+```
+
+Use the known encoding when available. Detection ranks guesses by confidence.
+For streaming input, pass a rewindable `CharsetInput` to `setText` and close
+the selected match's reader with `use`. The reader owns the stream.
+
 Common Kotlin bidirectional text is available through `Bidi` and `BidiTransform`:
 
 ```kotlin

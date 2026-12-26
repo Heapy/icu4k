@@ -49,6 +49,8 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-007](#icu4j-007-cloneasthawed-unfreezes-the-original-pattern-generator) | DateTimePatternGenerator.cloneAsThawed unfreezes its receiver | Reproduced defect | Medium | Not submitted |
 | [ICU4J-008](#icu4j-008-standalone-abbreviated-leap-pattern-overwrites-format) | Standalone abbreviated leap-month customization overwrites the format pattern | Reproduced defect | Medium | Not submitted |
 | [ICU4J-009](#icu4j-009-javatimezone-clone-retains-the-original-calendar-zone) | JavaTimeZone clone offset queries retain the original wrapped zone | Reproduced behavior; contract review pending | Medium | Not submitted |
+| [ICU4J-010](#icu4j-010-chronolocaldatetime-conversion-recurses-without-an-overload) | ChronoLocalDateTime conversion recurses indefinitely | Reproduced defect | High | Not submitted |
+| [ICU4J-011](#icu4j-011-charsetmatch-loops-at-the-stream-length-limit) | CharsetMatch loops when stream decoding reaches the requested limit | Reproduced defect | High | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -524,6 +526,40 @@ The port preserves the source branch pending an upstream compatibility decision.
 Current release/HEAD reproduction, duplicate search and upstream submission have
 not been performed; no issue has been posted.
 
+## ICU4J 011 CharsetMatch loops at the stream length limit
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+The stream branch of `CharsetMatch.getString(int)` reads zero characters once
+the remaining allowance is zero. The reader returns zero and the loop repeats
+at lines 98–100. The API documents a positive limit as a truncation point
+and nonpositive limits as unlimited. Array input ignores the limit.
+
+Run this example in a separate JVM. The daemon thread bounds the reproduction.
+The observed output was `running=true` with the thread in `CharsetMatch.getString`.
+
+```java
+import com.ibm.icu.text.CharsetDetector;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+public class CharsetLimitRepro {
+    public static void main(String[] args) throws Exception {
+        byte[] text = "こんにちは".getBytes(StandardCharsets.UTF_8);
+        var match = new CharsetDetector().setText(new ByteArrayInputStream(text)).detect();
+        var task = Thread.ofPlatform().daemon().start(() -> {
+            try { System.out.println(match.getString(1)); }
+            catch (Exception e) { throw new RuntimeException(e); }
+        });
+        task.join(1000);
+        System.out.println("running=" + task.isAlive());
+        for (var frame : task.getStackTrace()) System.out.println(frame);
+    }
+}
+```
+
+ICU4K stops at the documented limit. `CharsetDetectorTest` covers positive,
+zero and negative limits and checks that the reader closes its source.
+
 ## Upstream handoff
 
 Use stable local IDs when updating entries. Track each issue through
@@ -548,7 +584,7 @@ Preserve the original reproduction when a later version fixes the problem.
 
 ## ICU4K compatibility
 
-The existing oracle tests preserve these ICU4J 78.3 behaviors for compatibility.
+Entries 001–010 describe behavior preserved by the existing oracle tests.
 This tracker does not change ICU4K behavior. An upstream fix requires a separate
 decision about the port's baseline, intended behavior and regression tests.
 
