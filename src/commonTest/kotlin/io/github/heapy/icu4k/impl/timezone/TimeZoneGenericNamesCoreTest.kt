@@ -50,18 +50,18 @@ class TimeZoneGenericNamesCoreTest {
         assertTrue(matches.isNotEmpty())
         assertNull(core.find("definitely missing",0,emptySet()))
     }
-    @Test fun sourcePatternInvalidationAndSharedCloneArray() {
+    @Test fun patternInvalidationKeepsOriginalAndRebuildsSearchIndex() {
         val core = core()
         assertEquals("Los Angeles Time",core.getGenericLocationName("America/Los_Angeles"))
         val copy = core.freeze().cloneAsThawed()
         assertFalse(copy.isFrozen())
         assertFailsWith<UnsupportedOperationException> { core.setFormatPattern(null,null) }
         copy.setFormatPattern(Pattern.REGION_FORMAT,"X{0}")
-        assertFailsWith<NullPointerException> { copy.getGenericLocationName("Europe/London") }
         assertEquals("XUnited Kingdom",copy.getGenericLocationName("Europe/London"))
-        assertEquals("XUnited Kingdom",core.getGenericLocationName("Europe/London"))
+        assertEquals("United Kingdom Time",core.getGenericLocationName("Europe/London"))
         assertEquals("Los Angeles Time",core.getGenericLocationName("America/Los_Angeles"))
-        assertFailsWith<NullPointerException> { copy.find("test",0,setOf(GenericNameType.LOCATION)) }
+        assertEquals("Europe/London",copy.findBestMatch("XUnited Kingdom",0,setOf(GenericNameType.LOCATION))?.tzID())
+        assertNull(copy.find("test",0,setOf(GenericNameType.LOCATION)))
     }
     @Test fun validationNullFiltersAndFallbackTypes() {
         val core = core()

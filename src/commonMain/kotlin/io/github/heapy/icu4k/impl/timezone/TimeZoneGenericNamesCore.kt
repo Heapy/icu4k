@@ -14,9 +14,7 @@ import kotlin.concurrent.Volatile
 
 /** Generic location/partial/non-location names and lazy parsing from TimeZoneGenericNames. */
 internal class TimeZoneGenericNamesCore<Z> private constructor(private val locale: ULocale?, private val owner: OwnerQueries<Z>) {
-    enum class Pattern(val key: String, val defaultValue: String) {
-        REGION_FORMAT("regionFormat","({0})"), FALLBACK_FORMAT("fallbackFormat","{1} ({0})")
-    }
+    typealias Pattern = TimeZoneGenericNames.Pattern
     interface Names {
         fun getAvailableMetaZoneIDs(id: String): Set<String>?
         fun getMetaZoneID(id: String, date: Long): String?
@@ -50,10 +48,11 @@ internal class TimeZoneGenericNamesCore<Z> private constructor(private val local
     @Volatile private var frozen = false
     private var region: String? = null
     private var displayNamesRef: CacheReference<LocaleDisplayNames>? = null
-    private var patternFormatters: Array<PatternFormatter?>? = null
+    private val patternFormatters = arrayOfNulls<PatternFormatter>(Pattern.entries.size)
+    private val patterns = arrayOfNulls<String>(Pattern.entries.size)
     private var locationNames = createGenericNameMap()
     private var partialNames = createGenericNameMap()
-    private var trie: TextTrieMap<NameInfo>? = TextTrieMap(true)
+    private var trie = TextTrieMap<NameInfo>(true)
     private var trieFullyLoaded = false
     constructor(locale: ULocale?, names: Names?, owner: OwnerQueries<Z>) : this(locale,owner) {
         this.names = names ?: owner.getDefaultNames(locale)
@@ -61,25 +60,33 @@ internal class TimeZoneGenericNamesCore<Z> private constructor(private val local
         val id = owner.getCanonicalCLDRID(zone)
         if (id != null) loadStrings(id)
     }
+    internal var locationNameOverride: ((String) -> String?)? = null
+    private fun locationName(id: String): String? {
+        val lookup = locationNameOverride
+        return if (lookup != null) lookup(id) else owner.getGenericLocationName(this, id)
+    }
+
     fun isFrozen(): Boolean = frozen
     fun freeze(): TimeZoneGenericNamesCore<Z> { frozen = true; return this }
-    fun cloneAsThawed(): TimeZoneGenericNamesCore<Z> = TimeZoneGenericNamesCore(locale,owner).also {
-        it.names = names; it.region = region; it.displayNamesRef = displayNamesRef
-        it.patternFormatters = patternFormatters; it.locationNames = locationNames; it.partialNames = partialNames
-        it.trie = trie; it.trieFullyLoaded = trieFullyLoaded
+    fun cloneAsThawed(): TimeZoneGenericNamesCore<Z> = lock.withLock {
+        TimeZoneGenericNamesCore(locale, owner).also {
+            it.names = names
+            it.region = region
+            patterns.copyInto(it.patterns)
+        }
     }
     fun getDisplayName(zone: Z?, type: GenericNameType?, date: Long): String? {
         var name: String? = null
         when(type!!) {
             GenericNameType.LOCATION -> {
                 val id = owner.getCanonicalCLDRID(zone)
-                if (id != null) name = owner.getGenericLocationName(this,id)
+                if (id != null) name = locationName(id)
             }
             GenericNameType.LONG, GenericNameType.SHORT -> {
                 name = nonLocationName(zone,type,date)
                 if (name == null) {
                     val id = owner.getCanonicalCLDRID(zone)
-                    if (id != null) name = owner.getGenericLocationName(this,id)
+                    if (id != null) name = locationName(id)
                 }
             }
         }
@@ -95,24 +102,29 @@ internal class TimeZoneGenericNamesCore<Z> private constructor(private val local
             name = if (primary.value!!) formatPattern(Pattern.REGION_FORMAT,localeDisplayNames().regionDisplayName(country))
                 else formatPattern(Pattern.REGION_FORMAT,names!!.getExemplarLocationName(id))
         }
-        if (name == null) locationNames.putIfAbsent(internTimeZoneNameID(id),"")
-        else lock.withLock {
+        if (name.isNullOrEmpty()) {
+            locationNames.putIfAbsent(internTimeZoneNameID(id), "")
+            return null
+        }
+        lock.withLock {
             val internedID = internTimeZoneNameID(id)
             val previous = locationNames.putIfAbsent(internedID,internTimeZoneNameID(name!!))
-            if (previous == null) trie!!.put(name,NameInfo(internedID,GenericNameType.LOCATION)) else name = previous
+            if (previous == null) trie.put(name,NameInfo(internedID,GenericNameType.LOCATION)) else name = previous
         }
         return name
     }
     fun setFormatPattern(type: Pattern?, pattern: String?): TimeZoneGenericNamesCore<Z> {
         if (owner.isFrozen(this)) throw UnsupportedOperationException("Attempt to modify frozen object")
-        if (!locationNames.isEmpty()) locationNames = createGenericNameMap()
-        if (!partialNames.isEmpty()) partialNames = createGenericNameMap()
-        // Source invalidates the trie by assigning null, without rebuilding it.
-        trie = null
-        trieFullyLoaded = false
-        if (patternFormatters == null) patternFormatters = arrayOfNulls(Pattern.entries.size)
         val index = type!!.ordinal
-        patternFormatters!![index] = owner.createPatternFormatter(pattern)
+        val compiled = owner.createPatternFormatter(pattern)
+        lock.withLock {
+            patterns[index] = pattern
+            patternFormatters[index] = compiled
+            locationNames = createGenericNameMap()
+            partialNames = createGenericNameMap()
+            trie = TextTrieMap(true)
+            trieFullyLoaded = false
+        }
         return this
     }
     private fun nonLocationName(zone: Z?, type: GenericNameType, date: Long): String? {
@@ -167,16 +179,15 @@ internal class TimeZoneGenericNamesCore<Z> private constructor(private val local
         return name
     }
     private fun formatPattern(pattern: Pattern, vararg args: String?): String = lock.withLock {
-        if (patternFormatters == null) patternFormatters = arrayOfNulls(Pattern.entries.size)
         val index = pattern.ordinal
-        if (patternFormatters!![index] == null) {
-            val text = try {
+        if (patternFormatters[index] == null) {
+            val text = patterns[index] ?: try {
                 val bundle = UResourceBundle.getBundleInstance(ICUData.ICU_ZONE_BASE_NAME,locale) as ICUResourceBundle
                 bundle.getStringWithFallback("zoneStrings/"+pattern.key)
             } catch (_: MissingResourceException) { pattern.defaultValue }
-            patternFormatters!![index] = owner.createPatternFormatter(text)
+            patternFormatters[index] = owner.createPatternFormatter(text)
         }
-        patternFormatters!![index]!!.format(args)
+        patternFormatters[index]!!.format(args)
     }
     private fun localeDisplayNames(): LocaleDisplayNames = lock.withLock {
         var displayNames = displayNamesRef?.get()
@@ -198,7 +209,7 @@ internal class TimeZoneGenericNamesCore<Z> private constructor(private val local
     }
     private fun loadStrings(id: String?) = lock.withLock {
         if (id.isNullOrEmpty()) return@withLock
-        owner.getGenericLocationName(this,id)
+        locationName(id)
         for (meta in names!!.getAvailableMetaZoneIDs(id)!!) {
             val golden = names!!.getReferenceZoneID(meta,targetRegion())
             if (id != golden) for (type in GENERIC_NON_LOCATION_TYPES) {
@@ -219,7 +230,7 @@ internal class TimeZoneGenericNamesCore<Z> private constructor(private val local
         var name = formatPattern(Pattern.FALLBACK_FORMAT,location,metaName)
         lock.withLock {
             val previous = partialNames.putIfAbsent(internTimeZoneNameID(key),internTimeZoneNameID(name))
-            if (previous == null) trie!!.put(name,NameInfo(internTimeZoneNameID(id),if (long) GenericNameType.LONG else GenericNameType.SHORT)) else name = previous
+            if (previous == null) trie.put(name,NameInfo(internTimeZoneNameID(id),if (long) GenericNameType.LONG else GenericNameType.SHORT)) else name = previous
         }
         return name
     }
@@ -291,12 +302,12 @@ internal class TimeZoneGenericNamesCore<Z> private constructor(private val local
     }
     private fun findLocal(text: String, start: Int, types: Set<GenericNameType>?): MutableCollection<GenericMatchInfo>? = lock.withLock {
         val handler = SearchHandler(types)
-        trie!!.find(text,start,handler)
+        trie.find(text,start,handler)
         if (handler.maximum == text.length-start || trieFullyLoaded) return@withLock handler.matches
         for (id in ZoneMetaCore.getAvailableIDs(ZoneMetaCore.SystemTimeZoneType.CANONICAL,null,null)) loadStrings(id)
         trieFullyLoaded = true
         handler.reset()
-        trie!!.find(text,start,handler)
+        trie.find(text,start,handler)
         handler.matches
     }
     companion object {

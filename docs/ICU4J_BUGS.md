@@ -63,6 +63,7 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-021](#icu4j-021-unicodemap-export-requires-a-string-key) | Exporting a map with only code points throws | Reproduced defect | Medium | Not submitted |
 | [ICU4J-022](#icu4j-022-empty-first-resource-line-throws) | ResourceReader checks the first character of an empty line | Reproduced defect | Medium | Not submitted |
 | [ICU4J-023](#icu4j-023-leading-escape-in-a-token-stays-literal) | TokenIterator skips decoding the first unquoted character | Reproduced defect | Medium | Not submitted |
+| [ICU4J-024](#icu4j-024-generic-name-patterns-damage-the-parent-and-search-trie) | Setting a generic zone name pattern mutates frozen names and prevents further lookups | Reproduced defect | Medium | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -796,6 +797,29 @@ System.out.println(it.next() + " " + it.next()); // \u0041 xA
 ```
 
 Process the first unquoted character in the same loop. ICU4K returns `A` and `xA`. See `ResourceReaderTest.quotedTokensLeadingEscapesAndErrors`.
+
+## ICU4J 024 Generic name patterns damage the parent and search trie
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+Run with `-Duser.timezone=UTC` so the constructor does not pre-load the two test zones. The clone shares an array of compiled patterns with the frozen parent. Setting a pattern also clears the search trie without creating a replacement.
+
+```java
+import com.ibm.icu.impl.TimeZoneGenericNames;
+import com.ibm.icu.util.ULocale;
+
+class GenericNamePatternRepro {
+    public static void main(String[] args) {
+        var names = new TimeZoneGenericNames(ULocale.US, null);
+        names.getGenericLocationName("America/Los_Angeles");
+        var copy = names.freeze().cloneAsThawed();
+        copy.setFormatPattern(TimeZoneGenericNames.Pattern.REGION_FORMAT, "X{0}");
+        System.out.println(names.getGenericLocationName("Europe/London"));
+        System.out.println(copy.getGenericLocationName("Europe/Paris"));
+    }
+}
+```
+
+The frozen object prints `XUnited Kingdom` and the copy throws `NullPointerException` in `getGenericLocationName` at line 265. ICU4K copies template strings on thaw, validates a replacement before changing state and rebuilds the search trie. `TimeZoneGenericNamesTest` checks both names and prefix matches.
 
 ## Upstream handoff
 

@@ -15,13 +15,7 @@ internal class TimeZoneFormatParseCore<Z>(private val locale: ULocale, private v
     typealias Style = io.github.heapy.icu4k.text.TimeZoneFormat.Style
     typealias TimeType = io.github.heapy.icu4k.text.TimeZoneFormat.TimeType
     typealias ParseOption = io.github.heapy.icu4k.text.TimeZoneFormat.ParseOption
-    enum class GenericNameType {
-        LOCATION, LONG, SHORT;
-        fun isFallbackTypeOf(type: GenericNameType?): Boolean {
-            val name = type!!.toString()
-            return this == LOCATION && (name == "LONG" || name == "SHORT")
-        }
-    }
+    typealias GenericNameType = io.github.heapy.icu4k.impl.TimeZoneGenericNames.GenericNameType
     open class GenericMatchInfo(private val zoneID: String?, private val length: Int, private val type: TimeType?) {
         open fun tzID(): String? = zoneID
         open fun matchLength(): Int = length

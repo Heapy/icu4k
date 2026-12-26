@@ -3,7 +3,7 @@
 package io.github.heapy.icu4k.text
 
 import io.github.heapy.icu4k.impl.ZoneMeta
-import io.github.heapy.icu4k.impl.SoftCache
+import io.github.heapy.icu4k.impl.TimeZoneGenericNames
 import io.github.heapy.icu4k.impl.timezone.*
 import io.github.heapy.icu4k.impl.timezone.TimeZoneNamesDataCore.NameType
 import io.github.heapy.icu4k.impl.timezone.TimeZoneFormatParseCore.GenericNameType
@@ -64,10 +64,7 @@ internal object TimeZoneFormatOwners {
         override fun getFrozenTimeZone(id: String) = TimeZone.getFrozenTimeZone(id)
         override fun createPatternFormatter(pattern: String?) = timeZoneGenericPattern(pattern)
     }
-    private val genericCache = object : SoftCache<String, TimeZoneGenericNamesCore<TimeZone>, ULocale>() {
-        override fun createInstance(key: String, data: ULocale) = newGeneric(data, null).freeze()
-    }
-    fun cachedGeneric(locale: ULocale): TimeZoneGenericNamesCore<TimeZone> = genericCache.getInstance(locale.getBaseName(), locale)!!
+    fun cachedGeneric(locale: ULocale): TimeZoneGenericNamesCore<TimeZone> = TimeZoneGenericNames.getInstance(locale).core
     fun newGeneric(locale: ULocale?, names: TimeZoneNames?): TimeZoneGenericNamesCore<TimeZone> =
         TimeZoneGenericNamesCore(locale, genericNamesAdapter(names), genericOwner)
 }
