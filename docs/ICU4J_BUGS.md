@@ -52,6 +52,7 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-010](#icu4j-010-chronolocaldatetime-conversion-recurses-without-an-overload) | ChronoLocalDateTime conversion recurses indefinitely | Reproduced defect | High | Not submitted |
 | [ICU4J-011](#icu4j-011-charsetmatch-loops-at-the-stream-length-limit) | CharsetMatch loops when stream decoding reaches the requested limit | Reproduced defect | High | Not submitted |
 | [ICU4J-012](#icu4j-012-rangedaterule-repeats-a-range-and-inverts-membership) | RangeDateRule repeats a range and inverts membership | Reproduced defect | High | Not submitted |
+| [ICU4J-013](#icu4j-013-preference-copies-share-mutable-format-arrays) | Changing a thawed copy changes the original frozen preferences | Reproduced defect | Medium | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -596,6 +597,35 @@ Observed output was `repeated range` followed by `empty=true`.
 ICU4K visits each effective range once, limits queries to its active interval,
 and returns true when an occurrence exists. `DateRuleTest` covers transitions,
 empty ranges and a query spanning disabled rules.
+
+## ICU4J 013 Preference copies share mutable format arrays
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`GlobalizationPreferences.cloneAsThawed()` calls `super.clone()` and clears
+the frozen flag. The copy retains the original number, date and break iterator
+arrays. Replacing an entry through the copy changes the frozen instance.
+
+```java
+import com.ibm.icu.util.GlobalizationPreferences;
+import com.ibm.icu.util.ULocale;
+import com.ibm.icu.text.NumberFormat;
+
+public class PreferencesCopyRepro {
+    public static void main(String[] args) {
+        var original = new GlobalizationPreferences()
+            .setNumberFormat(0, NumberFormat.getNumberInstance(ULocale.US)).freeze();
+        var copy = original.cloneAsThawed();
+        System.out.println(original.getNumberFormat(0).format(1.5));
+        copy.setNumberFormat(0, NumberFormat.getPercentInstance(ULocale.US));
+        System.out.println(original.getNumberFormat(0).format(1.5));
+    }
+}
+```
+
+The original prints `1.5` then `150%`. Both calls should produce `1.5`.
+ICU4K copies the mutable slots and clones service objects on access.
+`GlobalizationPreferencesTest.frozenOverridesDoNotShareMutableSlotsWithCopies`
+checks all three sets of overrides.
 
 ## Upstream handoff
 
