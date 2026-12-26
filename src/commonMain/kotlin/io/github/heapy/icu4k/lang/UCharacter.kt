@@ -16,6 +16,7 @@ import io.github.heapy.icu4k.util.ULocale
 import io.github.heapy.icu4k.util.VersionInfo
 import io.github.heapy.icu4k.util.RangeValueIterator
 import io.github.heapy.icu4k.impl.Trie2
+import io.github.heapy.icu4k.impl.number.javaCompatibleDoubleString
 
 /**
  * Unicode character operations backed by pinned ICU data on every target.
@@ -410,6 +411,43 @@ class UCharacter private constructor() {
         fun foldCase(ch: Int, defaultMapping: Boolean): Int = foldCase(ch, if (defaultMapping) FOLD_CASE_DEFAULT else FOLD_CASE_EXCLUDE_SPECIAL_I)
         fun foldCase(str: String, options: Int): String = CaseMapImpl.fold(options, str)
         fun foldCase(str: String, defaultMapping: Boolean): String = foldCase(str, if (defaultMapping) FOLD_CASE_DEFAULT else FOLD_CASE_EXCLUDE_SPECIAL_I)
+        /** The legacy Han numeral list is narrower than the Unicode numeric-value property. */
+        fun getHanNumericValue(ch: Int): Int = when (ch) {
+            0x3007, 0x96f6 -> 0
+            0x4e00, 0x58f9 -> 1
+            0x4e8c, 0x8cb3 -> 2
+            0x4e09, 0x53c3 -> 3
+            0x56db, 0x8086 -> 4
+            0x4e94, 0x4f0d -> 5
+            0x516d, 0x9678 -> 6
+            0x4e03, 0x67d2 -> 7
+            0x516b, 0x634c -> 8
+            0x4e5d, 0x7396 -> 9
+            0x5341, 0x62fe -> 10
+            0x767e, 0x4f70 -> 100
+            0x5343, 0x4edf -> 1000
+            0x824c -> 10000
+            0x5104 -> 100000000
+            else -> -1
+        }
+
+        @Suppress("DEPRECATION")
+        fun getStringPropertyValue(propertyEnum: Int, codepoint: Int, nameChoice: Int): String? = when (propertyEnum) {
+            in UProperty.BINARY_START until UProperty.BINARY_LIMIT, in UProperty.INT_START until UProperty.INT_LIMIT ->
+                getPropertyValueName(propertyEnum, getIntPropertyValue(codepoint, propertyEnum), nameChoice)
+            UProperty.NUMERIC_VALUE -> javaCompatibleDoubleString(getUnicodeNumericValue(codepoint))
+            UProperty.AGE -> getAge(codepoint).toString()
+            UProperty.ISO_COMMENT -> getISOComment(codepoint)
+            UProperty.BIDI_MIRRORING_GLYPH -> toString(getMirror(codepoint))
+            UProperty.CASE_FOLDING, UProperty.SIMPLE_CASE_FOLDING -> toString(foldCase(codepoint, true))
+            UProperty.LOWERCASE_MAPPING, UProperty.SIMPLE_LOWERCASE_MAPPING -> toString(toLowerCase(codepoint))
+            UProperty.UPPERCASE_MAPPING, UProperty.SIMPLE_UPPERCASE_MAPPING -> toString(toUpperCase(codepoint))
+            UProperty.TITLECASE_MAPPING, UProperty.SIMPLE_TITLECASE_MAPPING -> toString(toTitleCase(codepoint))
+            UProperty.NAME -> getName(codepoint)
+            UProperty.UNICODE_1_NAME -> getName1_0(codepoint)
+            else -> throw IllegalArgumentException("Illegal Property Enum")
+        }
+
         fun getNumericValue(ch: Int): Int = UCharacterProperty.INSTANCE.getNumericValue(ch)
         fun getUnicodeNumericValue(ch: Int): Double = UCharacterProperty.INSTANCE.getUnicodeNumericValue(ch)
         fun getType(ch: Int): Int = UCharacterProperty.INSTANCE.getType(ch)
