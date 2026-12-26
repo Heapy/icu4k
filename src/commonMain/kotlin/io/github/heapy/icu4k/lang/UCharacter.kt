@@ -191,6 +191,145 @@ class UCharacter private constructor() {
         const val MIN_RADIX = 2
         const val MAX_RADIX = 36
 
+        const val MIN_HIGH_SURROGATE = '\ud800'
+        const val MAX_HIGH_SURROGATE = '\udbff'
+        const val MIN_LOW_SURROGATE = '\udc00'
+        const val MAX_LOW_SURROGATE = '\udfff'
+        const val MIN_SURROGATE = MIN_HIGH_SURROGATE
+        const val MAX_SURROGATE = MAX_LOW_SURROGATE
+        const val MIN_SUPPLEMENTARY_CODE_POINT = SUPPLEMENTARY_MIN_VALUE
+        const val MAX_CODE_POINT = MAX_VALUE
+        const val MIN_CODE_POINT = MIN_VALUE
+
+        private val codePoints = UnicodeCodePoints(false)
+        private val scalarValues = UnicodeCodePoints(true)
+        fun allCodePoints(): IterableOfInt = codePoints
+        fun allScalarValues(): IterableOfInt = scalarValues
+        fun allCodePointsStream(): Sequence<Int> = codePoints.asSequence()
+        fun allScalarValuesStream(): Sequence<Int> = scalarValues.asSequence()
+        fun isValidCodePoint(cp: Int): Boolean = cp in MIN_CODE_POINT..MAX_CODE_POINT
+        fun isScalarValue(cp: Int): Boolean = isValidCodePoint(cp) && cp !in 0xd800..0xdfff
+        fun isNoncharacter(cp: Int): Boolean = cp in 0xfdd0..MAX_CODE_POINT && (cp <= 0xfdef || cp and 0xfffe == 0xfffe)
+        fun isHighSurrogate(codePoint: Int): Boolean = UTF16.isLeadSurrogate(codePoint)
+        fun isLowSurrogate(codePoint: Int): Boolean = UTF16.isTrailSurrogate(codePoint)
+        fun isSurrogatePair(high: Int, low: Int): Boolean = isHighSurrogate(high) && isLowSurrogate(low)
+        fun charCount(cp: Int): Int = if (cp >= MIN_SUPPLEMENTARY_CODE_POINT) 2 else 1
+        fun toCodePoint(high: Int, low: Int): Int = ((high - 0xd800) shl 10) + low - 0xdc00 + 0x10000
+
+        fun getCodePoint(lead: Int, trail: Int): Int {
+            require(isSurrogatePair(lead, trail)) { "Not a valid surrogate pair" }
+            return toCodePoint(lead, trail)
+        }
+
+        fun getCodePoint(char16: Char): Int {
+            require(isLegal(char16.code)) { "Illegal codepoint" }
+            return char16.code
+        }
+
+        fun codePointAt(seq: CharSequence, index: Int): Int {
+            if (index !in seq.indices) throw IndexOutOfBoundsException()
+            return forward(index, seq.length) { seq[it].code }
+        }
+
+        fun codePointAt(text: CharArray, index: Int): Int = codePointAt(text, index, text.size)
+        fun codePointAt(text: CharArray, index: Int, limit: Int): Int {
+            if (index < 0 || index >= limit || limit > text.size) throw IndexOutOfBoundsException()
+            return forward(index, limit) { text[it].code }
+        }
+
+        // Unlike UTF16.charAt, these operations never look behind a forward cursor or ahead of a backward cursor.
+        private inline fun forward(index: Int, limit: Int, at: (Int) -> Int): Int {
+            val first = at(index)
+            if (isHighSurrogate(first) && index + 1 < limit) {
+                val second = at(index + 1)
+                if (isLowSurrogate(second)) return toCodePoint(first, second)
+            }
+            return first
+        }
+
+        fun codePointBefore(seq: CharSequence, index: Int): Int {
+            if (index <= 0 || index > seq.length) throw IndexOutOfBoundsException()
+            return backward(index, 0) { seq[it].code }
+        }
+
+        fun codePointBefore(text: CharArray, index: Int): Int = codePointBefore(text, index, 0)
+        fun codePointBefore(text: CharArray, index: Int, limit: Int): Int {
+            if (limit < 0 || index <= limit || index > text.size) throw IndexOutOfBoundsException()
+            return backward(index, limit) { text[it].code }
+        }
+
+        private inline fun backward(index: Int, start: Int, at: (Int) -> Int): Int {
+            val last = at(index - 1)
+            if (isLowSurrogate(last) && index - 1 > start) {
+                val first = at(index - 2)
+                if (isHighSurrogate(first)) return toCodePoint(first, last)
+            }
+            return last
+        }
+
+        fun toChars(cp: Int, dst: CharArray, dstIndex: Int): Int {
+            require(isValidCodePoint(cp)) { "Not a valid Unicode code point: 0x${cp.toUInt().toString(16).uppercase()}" }
+            val width = charCount(cp)
+            if (dstIndex < 0 || dstIndex > dst.size - width) throw IndexOutOfBoundsException()
+            if (width == 1) dst[dstIndex] = cp.toChar() else {
+                dst[dstIndex] = UTF16.getLeadSurrogate(cp)
+                dst[dstIndex + 1] = UTF16.getTrailSurrogate(cp)
+            }
+            return width
+        }
+
+        fun toChars(cp: Int): CharArray = CharArray(charCount(cp)).also { toChars(cp, it, 0) }
+
+        fun codePointCount(text: CharSequence, start: Int, limit: Int): Int {
+            if (start < 0 || limit < start || limit > text.length) throw IndexOutOfBoundsException(
+                "start ($start) or limit ($limit) invalid or out of range 0, ${text.length}"
+            )
+            var count = 0
+            var i = start
+            while (i < limit) {
+                i += charCount(forward(i, limit) { text[it].code })
+                count++
+            }
+            return count
+        }
+
+        fun codePointCount(text: CharArray, start: Int, limit: Int): Int = UTF16.countCodePoint(text, start, limit)
+        fun offsetByCodePoints(text: CharSequence, index: Int, codePointOffset: Int): Int =
+            UTF16.moveCodePointOffset(text, index, codePointOffset)
+
+        fun offsetByCodePoints(text: CharArray, start: Int, count: Int, index: Int, codePointOffset: Int): Int {
+            if (start < 0 || count < 0 || start > text.size - count || index !in start..start + count) {
+                throw IndexOutOfBoundsException("index ( $index) out of range $start, ${start + count} in array 0, ${text.size}")
+            }
+            return start + UTF16.moveCodePointOffset(text, start, start + count, index - start, codePointOffset)
+        }
+
+        fun forDigit(digit: Int, radix: Int): Char = when {
+            radix !in MIN_RADIX..MAX_RADIX || digit !in 0 until radix -> '\u0000'
+            digit < 10 -> '0' + digit
+            else -> 'a' + (digit - 10)
+        }
+
+        // ICU4J casts to char before consulting java.lang.Character. JDK 25 uses Unicode 16.
+        private fun javaIdentifierType(cp: Int): Int {
+            val ch = cp and 0xffff
+            return if (ch >= 0x80 && getAge(ch).major > 16) 0 else getType(ch)
+        }
+
+        private fun isJavaStartCategory(type: Int): Boolean = type in 1..5 || type == LETTER_NUMBER.toInt() ||
+            type == CONNECTOR_PUNCTUATION.toInt() || type == CURRENCY_SYMBOL.toInt()
+
+        fun isJavaIdentifierStart(cp: Int): Boolean = isJavaStartCategory(javaIdentifierType(cp))
+        fun isJavaIdentifierPart(cp: Int): Boolean {
+            val type = javaIdentifierType(cp)
+            return isJavaStartCategory(type) || type == NON_SPACING_MARK.toInt() ||
+                type == COMBINING_SPACING_MARK.toInt() || type == DECIMAL_DIGIT_NUMBER.toInt() ||
+                isIdentifierIgnorable(cp and 0xffff)
+        }
+
+        @Deprecated("Use isJavaIdentifierStart") fun isJavaLetter(cp: Int): Boolean = isJavaIdentifierStart(cp)
+        @Deprecated("Use isJavaIdentifierPart") fun isJavaLetterOrDigit(cp: Int): Boolean = isJavaIdentifierPart(cp)
+
         fun digit(ch: Int): Int = UCharacterProperty.INSTANCE.digit(ch)
         fun digit(ch: Int, radix: Int): Int {
             if (radix !in MIN_RADIX..MAX_RADIX) return -1
@@ -303,8 +442,7 @@ class UCharacter private constructor() {
         fun isMirrored(ch: Int): Boolean = UBiDiProps.INSTANCE.isMirrored(ch)
         fun getMirror(ch: Int): Int = UBiDiProps.INSTANCE.getMirror(ch)
         fun getBidiPairedBracket(c: Int): Int = UBiDiProps.INSTANCE.getPairedBracket(c)
-        fun isLegal(ch: Int): Boolean = ch in MIN_VALUE..MAX_VALUE && ch !in 0xd800..0xdfff &&
-            ch !in 0xfdd0..0xfdef && (ch and 0xfffe) != 0xfffe
+        fun isLegal(ch: Int): Boolean = isScalarValue(ch) && !isNoncharacter(ch)
         fun isLegal(str: String): Boolean {
             var index = 0
             while (index < str.length) {
