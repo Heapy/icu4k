@@ -11,7 +11,7 @@ import io.github.heapy.icu4k.impl.units.UnitsConverter.Factor
 open class ConversionRates {
     private val rates: HashMap<String, ConversionRateInfo> = ConversionRatesSink().also {
         val resource = UResourceBundle.getBundleInstance(ICUData.ICU_BASE_NAME, "units") as ICUResourceBundle
-        resource.getAllItemsWithFallback(UnitIdentifierData.Constants.CONVERSION_UNIT_TABLE_NAME, it)
+        resource.getAllItemsWithFallback(UnitsData.Constants.CONVERSION_UNIT_TABLE_NAME, it)
     }.getMapToConversionRate()
 
     open fun getFactorToBase(measureUnit: MeasureUnitImpl?): Factor {
@@ -69,7 +69,7 @@ open class ConversionRates {
     open class ConversionRatesSink : UResource.Sink() {
         private val rates = HashMap<String, ConversionRateInfo>()
         override fun put(key: UResource.Key, value: UResource.Value, noFallback: Boolean) {
-            assertConversionRates { key.toString() == UnitIdentifierData.Constants.CONVERSION_UNIT_TABLE_NAME }
+            assertConversionRates { key.toString() == UnitsData.Constants.CONVERSION_UNIT_TABLE_NAME }
             val table = value.getTable()
             var i = 0
             while (table.getKeyAndValue(i++, key, value)) {

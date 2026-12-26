@@ -11,17 +11,17 @@ import com.ibm.icu.impl.IllegalIcuArgumentException as OriginalException
 
 class UnitIdentifierDataOracleTest {
     @Test fun fullIdentifierCategoriesAndAliasesMatch() {
-        assertContentEquals(OriginalData.getSimpleUnits(), UnitIdentifierData.getSimpleUnits())
-        for (index in OriginalData.getSimpleUnits().indices) assertEquals(OriginalData.getCategoryIndexOfSimpleUnit(index), UnitIdentifierData.getCategoryIndexOfSimpleUnit(index))
+        assertContentEquals(OriginalData.getSimpleUnits(), UnitsData.getSimpleUnits())
+        for (index in OriginalData.getSimpleUnits().indices) assertEquals(OriginalData.getCategoryIndexOfSimpleUnit(index), UnitsData.getCategoryIndexOfSimpleUnit(index))
         val originalCategoryClass = Class.forName("com.ibm.icu.impl.units.UnitsData\$Categories")
         fun field(name: String): Any? = originalCategoryClass.getDeclaredField(name).also { it.isAccessible = true }.get(null)
         @Suppress("UNCHECKED_CAST")
-        assertContentEquals(field("indexToCategory") as Array<String>, UnitIdentifierData.getCategoryNames())
-        assertEquals(field("baseUnitToIndex"), UnitIdentifierData.getBaseUnitToCategoryIndex())
+        assertContentEquals(field("indexToCategory") as Array<String>, UnitsData.getCategoryNames())
+        assertEquals(field("baseUnitToIndex"), UnitsData.getBaseUnitToCategoryIndex())
         val original = OriginalAliases(); val actual = UnitAliases()
         assertEquals(original.aliases.map { it.alias to it.replacement }, actual.getAliases().map { it.alias to it.replacement })
-        assertEquals(OriginalData.getAliases().map { it.alias to it.replacement }, UnitIdentifierData.getAliases().map { it.alias to it.replacement })
-        for (index in OriginalData.getAliases().indices) assertEquals(OriginalData.getReplacementFromAliasIndex(index), UnitIdentifierData.getReplacementFromAliasIndex(index))
+        assertEquals(OriginalData.getAliases().map { it.alias to it.replacement }, UnitsData.getAliases().map { it.alias to it.replacement })
+        for (index in OriginalData.getAliases().indices) assertEquals(OriginalData.getReplacementFromAliasIndex(index), UnitsData.getReplacementFromAliasIndex(index))
         assertNull(actual.getReplacement(null))
         for (prefix in com.ibm.icu.util.MeasureUnit.MeasurePrefix.values()) {
             val port = MeasurePrefix.valueOf(prefix.name)

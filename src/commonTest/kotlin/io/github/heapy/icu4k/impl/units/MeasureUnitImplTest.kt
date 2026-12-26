@@ -13,7 +13,7 @@ class MeasureUnitImplTest {
         assertEquals("meter-per-1e6", normalized("meter-per-1000000"))
         assertEquals("-per-1000-meter", normalized("per-1000-meter"))
         fun aliasResult(value: String): String? = try { normalized(value) } catch (failure: IllegalArgumentException) { "error: ${failure.message}" }
-        for (alias in UnitIdentifierData.getAliases()) assertEquals(aliasResult(alias.replacement!!), aliasResult(alias.alias!!))
+        for (alias in UnitsData.getAliases()) assertEquals(aliasResult(alias.replacement!!), aliasResult(alias.alias!!))
         assertFailsWith<IllegalArgumentException> { normalized("meter-and-meter") }
         assertFailsWith<IllegalArgumentException> { normalized("meter-per-second-and-hour") }
         assertFailsWith<IllegalArgumentException> { normalized("meter-per-1.0") }

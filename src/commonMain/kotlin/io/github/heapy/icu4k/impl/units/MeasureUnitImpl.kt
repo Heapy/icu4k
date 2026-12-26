@@ -4,10 +4,12 @@
 package io.github.heapy.icu4k.impl.units
 
 import io.github.heapy.icu4k.util.*
-import io.github.heapy.icu4k.impl.units.UnitIdentifierData.Constants
+import io.github.heapy.icu4k.impl.units.UnitsData.Constants
 
 /** Shared identifier model and public MeasureUnit build bridge. */
 open class MeasureUnitImpl {
+    override fun toString(): String = "MeasureUnitImpl [${build().getIdentifier()}]"
+
     open fun build(): MeasureUnit = MeasureUnit.fromMeasureUnitImpl(this)
 
     private var identifier: String? = null
@@ -163,7 +165,7 @@ open class MeasureUnitImpl {
                 when (token.getType()) {
                     Token.Type.TYPE_POWER_PART -> { if (state != 0) throw IllegalArgumentException(); out.setDimensionality(out.getDimensionality() * token.getPower()); state = 1 }
                     Token.Type.TYPE_PREFIX -> { if (state == 2) throw IllegalArgumentException(); out.setPrefix(token.getPrefix()); state = 2 }
-                    Token.Type.TYPE_SIMPLE_UNIT -> { out.setSimpleUnit(token.getSimpleUnitIndex(), UnitIdentifierData.getSimpleUnits()); return out to null }
+                    Token.Type.TYPE_SIMPLE_UNIT -> { out.setSimpleUnit(token.getSimpleUnitIndex(), UnitsData.getSimpleUnits()); return out to null }
                     Token.Type.TYPE_ALIAS -> processAlias(token)
                     else -> throw IllegalArgumentException()
                 }
@@ -190,7 +192,7 @@ open class MeasureUnitImpl {
             }
             index = previous; return Token(match.toLong())
         }
-        private fun processAlias(token: Token) { source = UnitIdentifierData.getReplacementFromAliasIndex(token.getAliasIndex()) + source.substring(index); index = 0 }
+        private fun processAlias(token: Token) { source = UnitsData.getReplacementFromAliasIndex(token.getAliasIndex()) + source.substring(index); index = 0 }
         class Token private constructor(private val match: Long, private val type: Type) {
             constructor(match: Long) : this(match, calculateType(match))
             enum class Type { TYPE_UNDEFINED, TYPE_PREFIX, TYPE_COMPOUND_PART, TYPE_INITIAL_COMPOUND_PART, TYPE_POWER_PART, TYPE_SIMPLE_UNIT, TYPE_UNIT_CONSTANT, TYPE_ALIAS }
@@ -223,8 +225,8 @@ open class MeasureUnitImpl {
                 builder.add("per-", InitialCompoundPart.INITIAL_COMPOUND_PART_PER.getTrieIndex())
                 builder.add("square-", PowerPart.P2.getTrieIndex()); builder.add("cubic-", PowerPart.P3.getTrieIndex())
                 for (power in PowerPart.entries) builder.add("pow${power.getValue()}-", power.getTrieIndex())
-                for ((i, unit) in UnitIdentifierData.getSimpleUnits().withIndex()) builder.add(unit, i + Constants.kSimpleUnitOffset)
-                for ((i, alias) in UnitIdentifierData.getAliases().withIndex()) builder.add(alias.alias!!, i + Constants.kAliasOffset)
+                for ((i, unit) in UnitsData.getSimpleUnits().withIndex()) builder.add(unit, i + Constants.kSimpleUnitOffset)
+                for ((i, alias) in UnitsData.getAliases().withIndex()) builder.add(alias.alias!!, i + Constants.kAliasOffset)
             }.build(StringTrieBuilder.Option.FAST)
             fun parseForIdentifier(identifier: String?): MeasureUnitImpl? = if (identifier.isNullOrEmpty()) null else UnitsParser(identifier).parse()
         }

@@ -34,6 +34,8 @@ open class ComplexUnitsConverter {
         assertComplexUnitsConverter { units_!!.isNotEmpty() }
         initialize(conversionRates)
     }
+    override fun toString(): String = "ComplexUnitsConverter [unitsConverters_=$unitsConverters_, units_=$units_]"
+
     private fun initialize(rates: ConversionRates?) {
         sortMixedUnitList(units_!!, Comparator { a, b -> compare(b!!.unitImpl, a!!.unitImpl, rates) })
         unitsConverters_ = ArrayList()

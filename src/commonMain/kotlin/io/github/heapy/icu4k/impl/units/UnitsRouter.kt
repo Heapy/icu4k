@@ -9,7 +9,6 @@ import io.github.heapy.icu4k.util.BigDecimal
 import io.github.heapy.icu4k.util.BigDecimals
 import io.github.heapy.icu4k.util.MeasureUnit
 import io.github.heapy.icu4k.util.ULocale
-import io.github.heapy.icu4k.util.decimalFromValue
 import kotlin.jvm.JvmField
 
 /** Locale/usage preference selection, conversion and preference-specific precision. */
@@ -18,16 +17,16 @@ open class UnitsRouter(inputUnit: MeasureUnitImpl?, locale: ULocale?, usage: Str
     private val outputUnits = ArrayList<MeasureUnit>()
     private val preferences = ArrayList<ConverterPreference>()
     init {
-        val data = UnitConversionData()
+        val data = UnitsData()
         val category = data.getCategory(inputUnit!!)
-        val selected = UnitPreferences().getPreferencesFor(category, usage, locale, data)!!
-        val rates = ConversionRates()
+        val selected = data.getPreferencesFor(category, usage, locale)!!
+        val rates = data.getConversionRates()
         for (preference in selected) {
             val target = MeasureUnitImpl.UnitsParser.parseForIdentifier(preference.getUnit())!!
             val skeleton = preference.getSkeleton()
             if (skeleton.isNotEmpty() && !skeleton.startsWith("precision-increment")) throw AssertionError("Only `precision-increment` is allowed")
             outputUnits.add(target.build())
-            preferences.add(ConverterPreference(inputUnit, target, decimalFromValue(preference.getGeq()), skeleton, rates))
+            preferences.add(ConverterPreference(inputUnit, target, preference.getGeq(), skeleton, rates))
         }
     }
     open fun route(quantity: BigDecimal?, micros: MicroProps?): RouteResult {

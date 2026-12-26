@@ -15,7 +15,7 @@ class UnitPreferencesOracleTest {
         val source = com.ibm.icu.util.UResourceBundle.getBundleInstance(com.ibm.icu.impl.ICUData.ICU_BASE_NAME, "units") as com.ibm.icu.impl.ICUResourceBundle
         val js = UnitPreferences.UnitPreferencesSink(); source.getAllItemsWithFallback("unitPreferenceData", js)
         val resource = io.github.heapy.icu4k.util.UResourceBundle.getBundleInstance(io.github.heapy.icu4k.impl.ICUData.ICU_BASE_NAME, "units") as io.github.heapy.icu4k.impl.ICUResourceBundle
-        val ks = KPreferences.Sink(); resource.getAllItemsWithFallback("unitPreferenceData", ks)
+        val ks = KPreferences.UnitPreferencesSink(); resource.getAllItemsWithFallback("unitPreferenceData", ks)
         assertEquals(js.mapToUnitPreferences.keys, ks.preferences.keys)
         for ((usage, regions) in js.mapToUnitPreferences) {
             assertEquals(regions.keys, ks.preferences[usage]!!.keys, usage)
@@ -23,7 +23,7 @@ class UnitPreferencesOracleTest {
         }
     }
     @Test fun localeAndUsageFallbacksMatchSource() {
-        val j = UnitPreferences(); val k = KPreferences(); val jd = UnitsData(); val kd = UnitConversionData()
+        val j = UnitPreferences(); val k = KPreferences(); val jd = UnitsData(); val kd = io.github.heapy.icu4k.impl.units.UnitsData()
         val source = com.ibm.icu.util.UResourceBundle.getBundleInstance(com.ibm.icu.impl.ICUData.ICU_BASE_NAME, "units") as com.ibm.icu.impl.ICUResourceBundle
         val sink = UnitPreferences.UnitPreferencesSink(); source.getAllItemsWithFallback("unitPreferenceData", sink)
         val locales = listOf("en_US", "en_GB", "fr_FR", "ja_JP", "en_AU", "und", "en_US@rg=gbzzzz", "en_US@measure=metric", "fr_FR@measure=ussystem", "en_US@measure=uksystem", "en@measure=unknown")

@@ -23,8 +23,8 @@ open class SingleUnitImpl {
     internal fun compareTo(other: SingleUnitImpl): Int {
         if (dimensionality < 0 && other.dimensionality > 0) return 1
         if (dimensionality > 0 && other.dimensionality < 0) return -1
-        val category = UnitIdentifierData.getCategoryIndexOfSimpleUnit(index)
-        val otherCategory = UnitIdentifierData.getCategoryIndexOfSimpleUnit(other.index)
+        val category = UnitsData.getCategoryIndexOfSimpleUnit(index)
+        val otherCategory = UnitsData.getCategoryIndexOfSimpleUnit(other.index)
         if (category < otherCategory) return -1
         if (category > otherCategory) return 1
         if (index < other.index) return -1

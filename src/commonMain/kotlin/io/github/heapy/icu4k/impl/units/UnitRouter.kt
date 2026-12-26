@@ -21,7 +21,7 @@ internal class UnitRouter(input: MeasureUnitImpl, locale: ULocale?, usage: Strin
             if (skeleton.isNotEmpty() && !skeleton.startsWith("precision-increment")) throw AssertionError("Only `precision-increment` is allowed")
             target.serialize()
             outputUnits.add(target.copy())
-            preferences.add(Preference(target, ComplexUnitConverter(input, target, data), preference.getGeq(), skeleton))
+            preferences.add(Preference(target, ComplexUnitConverter(input, target, data), preference.threshold(), skeleton))
         }
     }
     sealed class Precision {

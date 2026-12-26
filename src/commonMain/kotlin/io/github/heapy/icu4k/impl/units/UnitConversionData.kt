@@ -43,7 +43,7 @@ internal class UnitConversionData {
     }
     private val rates = Sink().also {
         (UResourceBundle.getBundleInstance(ICUData.ICU_BASE_NAME, "units") as ICUResourceBundle)
-            .getAllItemsWithFallback(UnitIdentifierData.Constants.CONVERSION_UNIT_TABLE_NAME, it)
+            .getAllItemsWithFallback(UnitsData.Constants.CONVERSION_UNIT_TABLE_NAME, it)
     }.rates
     fun rate(simpleUnit: String?): Rate? = rates[simpleUnit]
     fun identifiers(): Set<String> = rates.keys
@@ -90,24 +90,5 @@ internal class UnitConversionData {
         if (!isSimpleUnprefixed(unit)) return null
         return rates[unit.getSingleUnits()[0].getSimpleUnitID()]!!.special
     }
-    fun getCategory(unit: MeasureUnitImpl): String {
-        val base = extractCompoundBaseUnit(unit)
-        base.serialize()
-        val indices = UnitIdentifierData.getBaseUnitToCategoryIndex()
-        var index = indices[base.getIdentifier()]
-        if (index == null) {
-            base.takeReciprocal(); base.serialize(); index = indices[base.getIdentifier()]
-        }
-        // Preserve the source's unconditional reciprocal before simplifying.
-        base.takeReciprocal()
-        val simplified = base.copyAndSimplify()
-        if (index == null) {
-            simplified.serialize(); index = indices[simplified.getIdentifier()]
-        }
-        if (index == null) {
-            simplified.takeReciprocal(); simplified.serialize(); index = indices[simplified.getIdentifier()]
-        }
-        if (index == null) throw IllegalIcuArgumentException("This unit does not has a category" + unit.getIdentifier())
-        return UnitIdentifierData.getCategoryNames()[index]
-    }
+    fun getCategory(unit: MeasureUnitImpl): String = UnitsData.categoryOf(unit, extractCompoundBaseUnit(unit))
 }

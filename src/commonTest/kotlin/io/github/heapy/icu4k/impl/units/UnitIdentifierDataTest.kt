@@ -7,11 +7,11 @@ import kotlin.test.*
 
 class UnitIdentifierDataTest {
     @Test fun tablesCategoriesAliasesAndPrefixes() {
-        val units = UnitIdentifierData.getSimpleUnits()
+        val units = UnitsData.getSimpleUnits()
         assertTrue("gram" in units); assertFalse("kilogram" in units)
-        val categories = UnitIdentifierData.getCategoryNames()
-        assertEquals("length", categories[UnitIdentifierData.getCategoryIndexOfSimpleUnit(units.indexOf("meter"))])
-        assertEquals("mass", categories[UnitIdentifierData.getCategoryIndexOfSimpleUnit(units.indexOf("gram"))])
+        val categories = UnitsData.getCategoryNames()
+        assertEquals("length", categories[UnitsData.getCategoryIndexOfSimpleUnit(units.indexOf("meter"))])
+        assertEquals("mass", categories[UnitsData.getCategoryIndexOfSimpleUnit(units.indexOf("gram"))])
         val aliases = UnitAliases()
         assertTrue(aliases.getAliases().isNotEmpty())
         for (alias in aliases.getAliases()) assertEquals(alias.replacement, aliases.getReplacement(alias.alias))

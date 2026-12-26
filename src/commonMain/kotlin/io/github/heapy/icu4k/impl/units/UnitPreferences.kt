@@ -5,19 +5,23 @@ package io.github.heapy.icu4k.impl.units
 import io.github.heapy.icu4k.impl.ICUData
 import io.github.heapy.icu4k.impl.ICUResourceBundle
 import io.github.heapy.icu4k.impl.UResource
+import io.github.heapy.icu4k.util.BigDecimal
+import io.github.heapy.icu4k.util.decimalFromValue
 import io.github.heapy.icu4k.util.ULocale
 import io.github.heapy.icu4k.util.UResourceBundle
 
 /** Locale, measurement-system and usage selection from ICU's unitPreferenceData. */
-internal class UnitPreferences {
+open class UnitPreferences {
     class UnitPreference(private val unit: String?, geq: String?, skeleton: String?) {
         private val geq = UnitDecimal(geq ?: "4.9E-324")
         private val skeleton = skeleton ?: ""
         fun getUnit(): String? = unit
-        fun getGeq(): UnitDecimal = geq
+        fun getGeq(): BigDecimal = decimalFromValue(geq)
+        internal fun threshold(): UnitDecimal = geq
         fun getSkeleton(): String = skeleton
     }
-    class Sink : UResource.Sink() {
+    class UnitPreferencesSink : UResource.Sink() {
+        fun getMapToUnitPreferences(): HashMap<String, HashMap<String, Array<UnitPreference>>> = preferences
         val preferences = HashMap<String, HashMap<String, Array<UnitPreference>>>()
         override fun put(key: UResource.Key, value: UResource.Value, noFallback: Boolean) {
             val categories = value.getTable(); var i = 0
@@ -50,16 +54,22 @@ internal class UnitPreferences {
             }
         }
     }
-    private val preferences = Sink().also {
+    private val preferences = UnitPreferencesSink().also {
         (UResourceBundle.getBundleInstance(ICUData.ICU_BASE_NAME, "units") as ICUResourceBundle)
-            .getAllItemsWithFallback(UnitIdentifierData.Constants.UNIT_PREFERENCE_TABLE_NAME, it)
+            .getAllItemsWithFallback(UnitsData.Constants.UNIT_PREFERENCE_TABLE_NAME, it)
     }.preferences
-    fun getPreferencesFor(category: String?, usage: String?, locale: ULocale?, data: UnitConversionData?): Array<UnitPreference>? {
+    open fun getPreferencesFor(category: String?, usage: String?, locale: ULocale?, data: UnitsData?): Array<UnitPreference>? =
+        select(category, usage, locale) { data!!.getCategory(it) }
+
+    internal fun getPreferencesFor(category: String?, usage: String?, locale: ULocale?, data: UnitConversionData): Array<UnitPreference>? =
+        select(category, usage, locale, data::getCategory)
+
+    private fun select(category: String?, usage: String?, locale: ULocale?, getCategory: (MeasureUnitImpl) -> String): Array<UnitPreference>? {
         if (category == "temperature") {
             var localeUnit = locale!!.getKeywordValue("mu")
             if (localeUnit == "fahrenhe") localeUnit = "fahrenheit"
             val localeUnitCategory = try {
-                if (localeUnit == null) null else data!!.getCategory(MeasureUnitImpl.forIdentifier(localeUnit)!!)
+                if (localeUnit == null) null else getCategory(MeasureUnitImpl.forIdentifier(localeUnit)!!)
             } catch (_: Exception) { null }
             if (localeUnitCategory != null && category == localeUnitCategory) return arrayOf(UnitPreference(localeUnit, null, null))
         }
@@ -86,7 +96,7 @@ internal class UnitPreferences {
     }
     private fun getUnitPreferences(category: String?, usage: String?, region: String): Array<UnitPreference>? {
         val regional = preferences[formMapKey(category, usage)] ?: return null
-        val result = if (regional.containsKey(region)) regional[region] else regional[UnitIdentifierData.Constants.DEFAULT_REGION]
+        val result = if (regional.containsKey(region)) regional[region] else regional[UnitsData.Constants.DEFAULT_REGION]
         assertUnitPreference(result != null, null)
         return result
     }
@@ -96,7 +106,7 @@ internal class UnitPreferences {
         private fun allUsages(usage: String): List<String> = buildList {
             add(usage)
             for (i in usage.lastIndex downTo 0) if (usage[i] == '-') add(usage.substring(0, i))
-            if (usage != UnitIdentifierData.Constants.DEFAULT_USAGE) add(UnitIdentifierData.Constants.DEFAULT_USAGE)
+            if (usage != UnitsData.Constants.DEFAULT_USAGE) add(UnitsData.Constants.DEFAULT_USAGE)
         }
     }
 }
