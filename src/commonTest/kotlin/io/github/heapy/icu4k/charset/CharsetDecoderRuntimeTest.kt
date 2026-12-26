@@ -96,8 +96,12 @@ internal fun decoderConfigure(cesu: Boolean, mode: Int, seed: Int): CharsetUtf8D
 internal fun decoderGoldenRun(cesu: Boolean, hex: String, split: Int, capacity: Int, mode: Int, seed: Int, nio: Boolean = false): String =
     decoderRuntimeRun(cesu.toString(), decoderConfigure(cesu, mode, seed), hex, split, capacity, mode, seed, nio)
 
-internal fun decoderRuntimeRun(label: String, decoder: CharsetDecoderRuntime, hex: String, split: Int, capacity: Int, mode: Int, seed: Int = 0, nio: Boolean = false, local: Boolean = false, backend: Int = 1, privateState: () -> List<Int> = { emptyList() }): String {
-    val raw = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+internal fun decoderRuntimeRun(
+    label: String, decoder: CharsetDecoderRuntime, hex: String, split: Int, capacity: Int,
+    mode: Int, seed: Int = 0, nio: Boolean = false, local: Boolean = false, backend: Int = 1,
+    prepared: ByteArray? = null, privateState: () -> List<Int> = { emptyList() },
+): String {
+    val raw = prepared ?: ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
     val sourceOffset = if (backend in listOf(0, 3, 4)) 0 else 2
     val targetOffset = if (backend in listOf(0, 3, 4, 5)) 0 else 2
     val sourceReadOnly = backend in listOf(2, 3, 7)

@@ -13,6 +13,11 @@ internal fun mbcsDecoderConfigure(data: MBCSConverterData, mode: Int, seed: Int)
     if (seed == 3) { decoder.charErrorBufferArray[0] = 'Q'; decoder.charErrorBufferArray[1] = 0xdc00.toChar(); decoder.charErrorBufferLength = 2 }
 }
 
+private val allBytePairs by lazy {
+    ByteArray(131072) { if (it and 1 == 0) (it ushr 9).toByte() else (it ushr 1).toByte() }
+}
+private val allBytePairsHex by lazy { allBytePairs.toHexString() }
+
 class CharsetMBCSDecoderTest {
     private fun goldens(group: Int) {
         for (row in mbcsDecoderGoldenRows) {
@@ -34,16 +39,19 @@ class CharsetMBCSDecoderTest {
             assertEquals(f[3].toInt(), hash, row)
         }
     }
-    private fun extraGoldens(group: Int) {
+    private fun extraGoldens(group: Int, part: Int = 0, parts: Int = 1) {
+        var index = 0
         for (row in mbcsDecoderGoldenRows) {
             val f = row.split('|')
             if (f[1].toInt() != group) continue
+            if (index++ % parts != part) continue
             val name = f[0]; val data = MBCSConverterData.load(name)
             var hash = 1; var count = 0
             if (group == 7) {
-                val bytes = (0..255).map { it.toString(16).padStart(2, '0') }
-                val hex = buildString(262144) { for (a in bytes) for (b in bytes) { append(a); append(b) } }
-                hash = 31 * hash + decoderRuntimeRun(name, mbcsDecoderConfigure(data, 1, 0), hex, 131072, 262144, 1).hashCode(); count++
+                val result = decoderRuntimeRun(name, mbcsDecoderConfigure(data, 1, 0), allBytePairsHex,
+                    allBytePairs.size, 262144, 1, prepared = allBytePairs)
+                hash = 31 * hash + result.hashCode()
+                count++
             } else if (group == 6) {
                 val inputs = (mbcsExtraCases(data, 4) + mbcsExtraCases(data, 5) + mbcsDecoderCases + (0..255).map { it.toString(16).padStart(2, '0') }).distinct().sorted()
                 val decoder = CharsetMBCSDecoder(data)
@@ -67,7 +75,14 @@ class CharsetMBCSDecoderTest {
             assertEquals(f[3].toInt(), hash, row)
         }
     }
-    @Test fun everyBytePairThroughEveryConverterMatchesSource() = extraGoldens(7)
+    @Test fun everyBytePairPartOne() = extraGoldens(7, 0, 8)
+    @Test fun everyBytePairPartTwo() = extraGoldens(7, 1, 8)
+    @Test fun everyBytePairPartThree() = extraGoldens(7, 2, 8)
+    @Test fun everyBytePairPartFour() = extraGoldens(7, 3, 8)
+    @Test fun everyBytePairPartFive() = extraGoldens(7, 4, 8)
+    @Test fun everyBytePairPartSix() = extraGoldens(7, 5, 8)
+    @Test fun everyBytePairPartSeven() = extraGoldens(7, 6, 8)
+    @Test fun everyBytePairPartEight() = extraGoldens(7, 7, 8)
     @Test fun allExtensionMappingStreamsMatchSource() = extraGoldens(4)
     @Test fun gb18030RangeBoundariesMatchSource() = extraGoldens(5)
     @Test fun simpleCharacterLookupMatchesSourceIncludingSlicedBuffers() = extraGoldens(6)
