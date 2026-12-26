@@ -95,7 +95,7 @@ internal class StreamingCodecOracle(
 
     fun decode(
         input: ByteArray, split: Int, capacity: Int, action: CharsetCodingErrorAction,
-        withOffsets: Boolean = true, readOnly: Boolean = false,
+        withOffsets: Boolean = true, readOnly: Boolean = false, emptyFirst: Boolean = true,
     ) {
         val oracle = reference.newDecoder() as IcuDecoder
         val port = decoder()
@@ -113,7 +113,7 @@ internal class StreamingCodecOracle(
             val source = BinaryBuffer(chunk.copyOf(), isReadOnly = readOnly)
             val flush = end == input.size
             for (call in 0 until 96) {
-                val cap = if (call == 0) 0 else capacity
+                val cap = if (emptyFirst && call == 0) 0 else capacity
                 val out = CharBuffer.allocate(cap)
                 val target = CharsetCharBuffer(CharArray(cap))
                 val off = if (withOffsets) IntBuffer.allocate(cap) else null
@@ -138,7 +138,7 @@ internal class StreamingCodecOracle(
 
     fun encode(
         input: String, split: Int, capacity: Int, action: CharsetCodingErrorAction,
-        withOffsets: Boolean = true, fallback: Boolean = false, readOnly: Boolean = false,
+        withOffsets: Boolean = true, fallback: Boolean = false, readOnly: Boolean = false, emptyFirst: Boolean = true,
     ) {
         val oracle = reference.newEncoder() as IcuEncoder
         val port = encoder()
@@ -158,7 +158,7 @@ internal class StreamingCodecOracle(
             val source = CharsetCharBuffer(chunk.copyOf(), isReadOnly = readOnly)
             val flush = end == input.length
             for (call in 0 until 96) {
-                val cap = if (call == 0) 0 else capacity
+                val cap = if (emptyFirst && call == 0) 0 else capacity
                 val out = ByteBuffer.allocate(cap)
                 val target = BinaryBuffer(ByteArray(cap))
                 val off = if (withOffsets) IntBuffer.allocate(cap) else null
