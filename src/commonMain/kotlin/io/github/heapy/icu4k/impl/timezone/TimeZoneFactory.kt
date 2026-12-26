@@ -3,26 +3,16 @@
 package io.github.heapy.icu4k.impl.timezone
 
 import io.github.heapy.icu4k.impl.OlsonTimeZone
-import io.github.heapy.icu4k.impl.createAvailabilityLock
-import io.github.heapy.icu4k.util.SimpleTimeZone
+import io.github.heapy.icu4k.impl.ZoneMeta
 import io.github.heapy.icu4k.util.TimeZone
 
 /** Public wrappers around the cached ICU resource prototypes and host runtime. */
 internal object TimeZoneFactory {
-    private val lock = createAvailabilityLock()
-    private val systemZones = mutableMapOf<String?, TimeZone?>()
-    private val customZones = mutableMapOf<String, TimeZone>()
     val runtime = TimeZoneRuntimeCore(object : TimeZoneRuntimeCore.Owner<TimeZone, TimeZoneHostToken> {
         override fun createJavaTimeZone(id: String?): TimeZone? = hostCreateJavaTimeZone(id)
         override fun createDefaultJavaTimeZone(): TimeZone = hostCreateDefaultJavaTimeZone()
-        override fun getSystemTimeZone(id: String?): TimeZone? = lock.withLock {
-            if (systemZones.containsKey(id)) systemZones[id]
-            else ZoneMetaCore.getSystemTimeZoneCore(id)?.let { OlsonTimeZone(it).freeze() }.also { systemZones[id] = it }
-        }
-        override fun getCustomTimeZone(id: String?): TimeZone? {
-            val prototype = ZoneMetaCore.getCustomTimeZoneCore(id) ?: return null
-            return lock.withLock { customZones.getOrPut(prototype.getID()) { SimpleTimeZone(prototype).freeze() } }
-        }
+        override fun getSystemTimeZone(id: String?): TimeZone? = ZoneMeta.getSystemTimeZone(id)
+        override fun getCustomTimeZone(id: String?): TimeZone? = ZoneMeta.getCustomTimeZone(id)
         override fun unknownZone(): TimeZone = TimeZone.UNKNOWN_ZONE
         override fun reportUnknownID(id: String?) = hostReportUnknownTimeZoneID(id)
         override fun isFrozen(zone: TimeZone): Boolean = zone.isFrozen()

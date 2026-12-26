@@ -2,14 +2,13 @@
 // SPDX-License-Identifier: Unicode-3.0
 package io.github.heapy.icu4k.text
 
-import io.github.heapy.icu4k.impl.OlsonTimeZone
+import io.github.heapy.icu4k.impl.ZoneMeta
 import io.github.heapy.icu4k.impl.SoftCache
 import io.github.heapy.icu4k.impl.timezone.*
 import io.github.heapy.icu4k.impl.timezone.TimeZoneNamesDataCore.NameType
 import io.github.heapy.icu4k.impl.timezone.TimeZoneFormatParseCore.GenericNameType
 import io.github.heapy.icu4k.util.*
 
-private fun canonical(zone: TimeZone?): String? = if (zone is OlsonTimeZone) zone.getCanonicalID() else ZoneMetaCore.getCanonicalCLDRID(zone!!.getID())
 private fun NameType.publicType(): TimeZoneNames.NameType = TimeZoneNames.NameType.valueOf(name)
 private fun Set<NameType>.publicTypes(): Set<TimeZoneNames.NameType> = mapTo(linkedSetOf()) { it.publicType() }
 private fun TimeZoneNames.MatchInfo.coreMatch(): TimeZoneNamesDataCore.MatchInfo {
@@ -50,7 +49,7 @@ internal object TimeZoneFormatOwners {
     private val genericOwner = object : TimeZoneGenericNamesCore.OwnerQueries<TimeZone> {
         override fun getDefaultNames(locale: ULocale?) = genericNamesAdapter(TimeZoneNames.getInstance(locale))
         override fun getDefaultTimeZone() = TimeZone.getDefault()
-        override fun getCanonicalCLDRID(zone: TimeZone?) = canonical(zone)
+        override fun getCanonicalCLDRID(zone: TimeZone?) = ZoneMeta.getCanonicalCLDRID(zone)
         override fun getOffset(zone: TimeZone?, date: Long, local: Boolean, offsets: IntArray) = zone!!.getOffset(date, local, offsets)
         override fun getBasicTimeZone(zone: TimeZone?): BasicTimeZoneCore? {
             if (zone !is BasicTimeZone) return null
@@ -74,8 +73,8 @@ internal object TimeZoneFormatOwners {
 }
 internal fun TimeZoneFormat.displayOwner(): TimeZoneFormatDisplayCore.OwnerQueries<TimeZone> = object : TimeZoneFormatDisplayCore.OwnerQueries<TimeZone> {
     override fun getID(zone: TimeZone?) = zone!!.getID()
-    override fun getShortID(zone: TimeZone?) = canonical(zone)?.let { ZoneMetaCore.getShortID(it) }
-    override fun getCanonicalCLDRID(zone: TimeZone?) = canonical(zone)
+    override fun getShortID(zone: TimeZone?) = ZoneMeta.getShortID(zone)
+    override fun getCanonicalCLDRID(zone: TimeZone?) = ZoneMeta.getCanonicalCLDRID(zone)
     override fun inDaylightTime(zone: TimeZone?, date: Long) = zone!!.inDaylightTime(Date(date))
     override fun getOffset(zone: TimeZone?, date: Long, local: Boolean, offsets: IntArray) = zone!!.getOffset(date, local, offsets)
     override fun getNames(): TimeZoneFormatDisplayCore.Names? = getTimeZoneNames()?.let { source -> object : TimeZoneFormatDisplayCore.Names {
@@ -98,7 +97,7 @@ internal fun TimeZoneFormat.parseOwner(): TimeZoneFormatParseCore.OwnerQueries<T
     override fun findBestGenericMatch(text: String, start: Int, types: Set<GenericNameType>) = genericNames().findBestMatch(text, start, types)
     override fun getReferenceZoneID(metaZone: String?, region: String) = names!!.getReferenceZoneID(metaZone, region)
     override fun getTimeZone(id: String?) = TimeZone.getTimeZone(id)
-    override fun getCustomTimeZone(offset: Int) = SimpleTimeZone(offset, ZoneMetaCore.customIDForOffset(offset))
+    override fun getCustomTimeZone(offset: Int) = ZoneMeta.getCustomTimeZone(offset)
     override fun getDefaultParseOptions(): Set<TimeZoneFormat.ParseOption>? = this@parseOwner.getDefaultParseOptions()
     override fun parseLocalizedOffset(core: LocalizedGMTOffsetCore, text: String, pos: ParsePosition, short: Boolean): Int =
         if (short) parseOffsetShortLocalizedGMT(text, pos) else parseOffsetLocalizedGMT(text, pos)
@@ -110,7 +109,7 @@ internal val timeZoneDisplayNames = TimeZoneDisplayNameCore(object : TimeZoneDis
     override fun getRawOffset(zone: TimeZone) = zone.getRawOffset()
     override fun getDSTSavings(zone: TimeZone) = zone.getDSTSavings()
     override fun useDaylightTime(zone: TimeZone) = zone.useDaylightTime()
-    override fun getCanonicalCLDRID(zone: TimeZone) = canonical(zone)
+    override fun getCanonicalCLDRID(zone: TimeZone) = ZoneMeta.getCanonicalCLDRID(zone)
 
     override fun getNames(locale: ULocale): TimeZoneDisplayNameCore.Names {
         val names = TimeZoneNames.getInstance(locale)!!
