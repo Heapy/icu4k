@@ -27,6 +27,11 @@ class TimeZoneSerializationOracleTest {
                 assertContentEquals(aa, bb, "${a.id}/$time/$local")
             }
         }
+        if (a is com.ibm.icu.util.VTimeZone && b is VTimeZone) {
+            assertEquals(a.getTZURL(), b.getTZURL())
+            assertEquals(a.lastModified, b.getLastModified())
+            assertEquals(StringWriter().also { a.write(it) }.toString(), buildString { b.write(this) })
+        }
         if (a is com.ibm.icu.util.BasicTimeZone && b is BasicTimeZone) {
             assertEquals(a.timeZoneRules.map { it?.toString() }, b.getTimeZoneRules()!!.map { it?.toString() })
             for (time in listOf(-2300000000000L, 0L, 1712345678901L, 4102444800000L)) {
@@ -56,10 +61,19 @@ class TimeZoneSerializationOracleTest {
             ac.id = "custom-$id"; bc.setID("custom-$id")
             result.add(ac to bc)
         }
+        val av = com.ibm.icu.util.VTimeZone.create("Europe/Warsaw")
+        val bv = VTimeZone.create("Europe/Warsaw")!!
+        av.lastModified = Date(999L)
+        bv.setLastModified(Date(999L))
+        av.setTZURL("https://example.test/tz")
+        bv.setTZURL(av.getTZURL())
+        val text = buildString { bv.writeSimple(this, 0) }
+        result.add(av.freeze() to bv.freeze())
+        result.add(com.ibm.icu.util.VTimeZone.create(StringReader(text)) to VTimeZone.parse(text)!!)
         return result
     }
     @Test fun sourceDescriptorsMatchAndAllZoneKindsCrossRead() {
-        for (name in listOf("util.TimeZone", "util.BasicTimeZone", "util.SimpleTimeZone", "util.RuleBasedTimeZone", "impl.OlsonTimeZone", "util.STZInfo", "util.TimeZone\$ConstantZone")) {
+        for (name in listOf("util.TimeZone", "util.BasicTimeZone", "util.VTimeZone", "util.SimpleTimeZone", "util.RuleBasedTimeZone", "impl.OlsonTimeZone", "util.STZInfo", "util.TimeZone\$ConstantZone")) {
             val a = ObjectStreamClass.lookup(Class.forName("com.ibm.icu.$name")); val b = ObjectStreamClass.lookup(Class.forName("io.github.heapy.icu4k.$name"))
             assertEquals(a.serialVersionUID, b.serialVersionUID, name)
             assertEquals(a.fields.map { Triple(it.name, it.typeCode, it.typeString?.replace("com/ibm/icu/", "io/github/heapy/icu4k/")) }, b.fields.map { Triple(it.name, it.typeCode, it.typeString) }, name)
