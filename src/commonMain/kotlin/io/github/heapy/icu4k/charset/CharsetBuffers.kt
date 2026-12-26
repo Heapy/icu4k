@@ -2,7 +2,7 @@
 package io.github.heapy.icu4k.charset
 
 /** Cursor views used by the common codecs instead of java.nio character/int buffers. */
-internal open class CharsetBufferCursor(val capacity: Int) {
+open class CharsetBufferCursor internal constructor(val capacity: Int) {
     var limit = capacity
         set(value) {
             require(value in 0..capacity)
@@ -14,11 +14,11 @@ internal open class CharsetBufferCursor(val capacity: Int) {
     val remaining: Int get() = limit - position
     fun hasRemaining(): Boolean = remaining > 0
 }
-internal class CharsetBufferOverflowException : RuntimeException()
-internal class CharsetBufferUnderflowException : RuntimeException()
-internal class CharsetReadOnlyBufferException : RuntimeException()
+class CharsetBufferOverflowException : RuntimeException()
+class CharsetBufferUnderflowException : RuntimeException()
+class CharsetReadOnlyBufferException : RuntimeException()
 
-internal class CharsetCharBuffer(
+class CharsetCharBuffer(
     val array: CharArray,
     val arrayOffset: Int = 0,
     capacity: Int = array.size - arrayOffset,
@@ -47,15 +47,15 @@ internal class CharsetCharBuffer(
     }
     fun slice(): CharsetCharBuffer = CharsetCharBuffer(array, arrayOffset + position, remaining, isReadOnly, arrayAccessible)
 }
-internal class CharsetIntBuffer(val array: IntArray) : CharsetBufferCursor(array.size) {
+class CharsetIntBuffer(val array: IntArray) : CharsetBufferCursor(array.size) {
     fun put(value: Int) {
         if (!hasRemaining()) throw CharsetBufferOverflowException()
         array[position++] = value
     }
 }
 
-internal enum class CharsetCodingErrorAction { REPORT, IGNORE, REPLACE }
-internal class CharsetCoderResult private constructor(private val kind: Int, private val count: Int = 0) {
+enum class CharsetCodingErrorAction { REPORT, IGNORE, REPLACE }
+class CharsetCoderResult private constructor(private val kind: Int, private val count: Int = 0) {
     fun isUnderflow(): Boolean = kind == 0
     fun isOverflow(): Boolean = kind == 1
     fun isMalformed(): Boolean = kind == 2
@@ -77,4 +77,11 @@ internal class CharsetCoderResult private constructor(private val kind: Int, pri
         fun malformedForLength(length: Int): CharsetCoderResult { require(length > 0); return CharsetCoderResult(2, length) }
         fun unmappableForLength(length: Int): CharsetCoderResult { require(length > 0); return CharsetCoderResult(3, length) }
     }
+}
+
+class CharsetCodingException(val result: CharsetCoderResult) : IllegalArgumentException(result.toString())
+
+internal fun growCharsetBuffer(size: Int): Int {
+    check(size < Int.MAX_VALUE) { "Converted output exceeds the maximum array size" }
+    return if (size >= Int.MAX_VALUE / 2) Int.MAX_VALUE else 2 * size + 1
 }
