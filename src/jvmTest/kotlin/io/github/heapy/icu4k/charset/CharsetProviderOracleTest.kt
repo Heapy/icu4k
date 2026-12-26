@@ -22,7 +22,7 @@ class CharsetProviderOracleTest {
 
     private fun pending(cs: Reference): Boolean = canonical.get(cs).toString().let {
         it.startsWith("LMBCS-") || it.startsWith("ISCII,") ||
-            it.startsWith("ISO_2022,") || it == "x11-compound-text"
+            it.startsWith("ISO_2022,")
     }
 
     @Test fun canonicalNamesAndEveryAliasMatchSource() {

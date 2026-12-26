@@ -103,6 +103,10 @@ internal class CharsetCodec(
                 val imap = name == "IMAP-mailbox-name"
                 CharsetCodec({ CharsetUtf7Decoder(imap) }, { CharsetUtf7Encoder(imap) }, repertoire = ::complete)
             }
+            "x11-compound-text" -> {
+                val ct = CharsetCompoundText()
+                CharsetCodec({ ct.Decoder() }, { ct.Encoder() }, repertoire = ct::addUnicodeSet)
+            }
             "SCSU" -> {
                 val scsu = CharsetScsu()
                 CharsetCodec({ scsu.Decoder() }, { scsu.Encoder() }, repertoire = ::complete)
