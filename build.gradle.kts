@@ -10,8 +10,8 @@ kotlin {
     js() {
         nodejs {
             testTask {
-                // Full Unicode source/target scans exceed Mocha's 2s default on CI.
-                useMocha { timeout = "30s" }
+                // A single Unicode conversion matrix can exceed 50s on a busy host.
+                useMocha { timeout = "120s" }
             }
         }
     }
