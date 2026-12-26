@@ -16,7 +16,7 @@ internal open class DateFormatSymbolsDataCore(
     private val loader: ICUResourceLoader=defaultICUResourceLoader(),
     private val assertionsEnabled: Boolean=false,
 ) {
-    interface Owner: EraRulesCore.Owner { fun className(): String }
+    interface Owner: EraRules.Owner { fun className(): String }
     val fields=HashMap<String,Array<String?>?>()
     var requestedLocale: ULocale?=null
     var validLocale: ULocale?=null
@@ -41,8 +41,8 @@ internal open class DateFormatSymbolsDataCore(
             type=sink.nextCalendarType
             if(type==null) { type="gregorian"; sink.visitAllResources() }
         }
-        val eras=try { EraRulesCore.getInstance(eraType,false,owner) } catch(_: MissingResourceException) {
-            eraType="gregorian"; EraRulesCore.getInstance(eraType,false,owner)
+        val eras=try { EraRules.getInstance(eraType,false,owner) } catch(_: MissingResourceException) {
+            eraType="gregorian"; EraRules.getInstance(eraType,false,owner)
         }
         val eraBundle=b.findWithFallback("calendar/$eraType")
         for((field,path) in ERA_FIELDS) fields[field]=initEras(path,sink.maps,eraBundle,eras.getMaxEraCode())

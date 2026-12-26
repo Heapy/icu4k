@@ -1,5 +1,7 @@
 package io.github.heapy.icu4k.impl.calendar
 
+import io.github.heapy.icu4k.impl.EraRules
+
 import kotlin.test.*
 
 class JapaneseCalendarCoreTest {
@@ -9,7 +11,7 @@ class JapaneseCalendarCoreTest {
         val trace=ArrayList<String>()
         var preferYear=false
         var failField: Int?=null
-        val rules=EraRulesCore.getInstance("japanese",false,object : EraRulesCore.Owner {
+        val rules=EraRules.getInstance("japanese",false,object : EraRules.Owner {
             override fun currentTimeMillis()=0L
             override fun defaultZoneOffset(time: Long)=0
         })

@@ -1,24 +1,21 @@
 package io.github.heapy.icu4k.impl.calendar
 
-import com.ibm.icu.impl.EraRules
-import com.ibm.icu.util.TimeZone
+import io.github.heapy.icu4k.impl.EraRules
+
+import com.ibm.icu.impl.EraRules as SourceRules
 import io.github.heapy.icu4k.impl.ICUData
 import io.github.heapy.icu4k.util.UResourceBundle
 import kotlin.test.*
 
 class EraRulesCoreOracleTest {
-    private class Host : EraRulesCore.Owner {
-        override fun currentTimeMillis()=System.currentTimeMillis()
-        override fun defaultZoneOffset(time: Long)=TimeZone.getDefault().getOffset(time)
-    }
     private fun outcome(action: ()->Any?): Any?=try { action() } catch(e: VirtualMachineError) { throw e } catch(e: Exception) {
         (if(e is IndexOutOfBoundsException) "bounds" else e.javaClass.name.substringAfterLast('.')) to if(e is IndexOutOfBoundsException || e is NullPointerException) null else e.message
     }
     @Test fun everyCalendarEraAndFillArrayMatchesSource() {
         val ids=UResourceBundle.getBundleInstance(ICUData.ICU_BASE_NAME,"supplementalData")["calendarData"].keySet()
         for(id in ids) for(tentative in listOf(false,true)) {
-            var source: EraRules?=null; var target: EraRulesCore?=null
-            assertEquals(outcome { source=EraRules.getInstance(id,tentative); Unit },outcome { target=EraRulesCore.getInstance(id,tentative,Host()); Unit },"$id/$tentative")
+            var source: SourceRules?=null; var target: EraRules?=null
+            assertEquals(outcome { source=SourceRules.getInstance(id,tentative); Unit },outcome { target=EraRules.getInstance(id,tentative); Unit },"$id/$tentative")
             if(source==null || target==null) continue
             val a=source!!; val b=target!!
             assertEquals(a.numberOfEras,b.getNumberOfEras(),id)

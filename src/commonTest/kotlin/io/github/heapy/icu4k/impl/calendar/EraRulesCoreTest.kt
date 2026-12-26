@@ -1,10 +1,20 @@
 package io.github.heapy.icu4k.impl.calendar
 
+import io.github.heapy.icu4k.impl.EraRules
+
 import io.github.heapy.icu4k.impl.Grego
 import io.github.heapy.icu4k.util.*
 import kotlin.test.*
 
 class EraRulesCoreTest {
+    @Test
+    fun dateLookupThroughCalendarType() {
+        val rules = EraRules.getInstance(io.github.heapy.icu4k.impl.CalType.JAPANESE, false)
+        assertEquals(235, rules.getEraCode(2019, 4, 30))
+        assertEquals(236, rules.getEraCode(2019, 5, 1))
+        assertContentEquals(intArrayOf(2019, 5, 1), rules.getStartDate(236, null))
+    }
+
     private class Node(private val key: String?,private val children: List<Node> = emptyList(),private val vector: IntArray?=null,private val string: String?=null) : UResourceBundle() {
         override fun getULocale()=ULocale.ROOT
         override fun getLocaleID()=""
@@ -16,7 +26,7 @@ class EraRulesCoreTest {
         override fun getIntVector()=vector!!
         override fun getString()=string!!
     }
-    private class Clock(var time: Long=0,var offset: Int=0) : EraRulesCore.Owner {
+    private class Clock(var time: Long=0,var offset: Int=0) : EraRules.Owner {
         val trace=ArrayList<String>()
         override fun currentTimeMillis(): Long { trace.add("clock"); return time }
         override fun defaultZoneOffset(time: Long): Int { trace.add("offset:$time"); return offset }
@@ -28,7 +38,7 @@ class EraRulesCoreTest {
         if(end) children.add(Node("end"))
         return Node(key,children)
     }
-    private fun load(vararg rules: Node,tentative: Boolean=true,clock: Clock=Clock())=EraRulesCore.fromResource("test",Node("eras",rules.toList()),tentative,clock)
+    private fun load(vararg rules: Node,tentative: Boolean=true,clock: Clock=Clock())=EraRules.fromResource("test",Node("eras",rules.toList()),tentative,clock)
 
     @Test fun sparseCodesTentativeTrimmingAndFillAliases() {
         val a=rule("7",intArrayOf(2000,1,1)); val b=rule("9",intArrayOf(2010,2,3)); val c=rule("12",intArrayOf(2020,4,5),tentative=true)
@@ -85,7 +95,7 @@ class EraRulesCoreTest {
         assertEquals(listOf("clock","offset:${midnight-1}"),clock.trace)
         assertEquals(1,rules.getCurrentEraCode()); clock.time=0; clock.offset=0
         assertEquals(1,rules.getCurrentEraCode()); assertEquals(2,clock.trace.size)
-        val japanese=EraRulesCore.getInstance("japanese",false,clock)
+        val japanese=EraRules.getInstance("japanese",false,clock)
         val era=japanese.getEraCode(2019,5,1)
         assertContentEquals(intArrayOf(2019,5,1),japanese.getStartDate(era,null))
         assertTrue(japanese.getEraCode(2019,4,30)<era)

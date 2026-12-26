@@ -1,6 +1,8 @@
 @file:Suppress("DEPRECATION")
 package io.github.heapy.icu4k.impl.calendar
 
+import io.github.heapy.icu4k.impl.EraRules
+
 import com.ibm.icu.util.*
 import io.github.heapy.icu4k.impl.CalType
 import java.lang.invoke.MethodHandles
@@ -85,7 +87,7 @@ class JapaneseCalendarCoreOracleTest {
         }
     }
     companion object {
-        private val rules=EraRulesCore.getInstance(CalType.JAPANESE,JapaneseCalendar.enableTentativeEra(),object : EraRulesCore.Owner {
+        private val rules=EraRules.getInstance(CalType.JAPANESE,JapaneseCalendar.enableTentativeEra(),object : EraRules.Owner {
             override fun currentTimeMillis()=System.currentTimeMillis()
             override fun defaultZoneOffset(time: Long)=TimeZone.getDefault().getOffset(time)
         })

@@ -1,17 +1,16 @@
 // © 2018 and later: Unicode, Inc. and others.
 // SPDX-License-Identifier: Unicode-3.0
-package io.github.heapy.icu4k.impl.calendar
+package io.github.heapy.icu4k.impl
 
 import io.github.heapy.icu4k.lang.UCharacter
-import io.github.heapy.icu4k.impl.CalType
-import io.github.heapy.icu4k.impl.Grego
-import io.github.heapy.icu4k.impl.ICUData
 import io.github.heapy.icu4k.util.ICUException
+import io.github.heapy.icu4k.util.TimeZone
 import io.github.heapy.icu4k.util.UResourceBundle
+import kotlin.time.Clock
 
 /** EraRules data validation, sparse era codes and Gregorian date lookup. */
-internal class EraRulesCore private constructor(private val starts: IntArray,private val minEra: Int,private val numEras: Int,owner: Owner) {
-    interface Owner {
+class EraRules private constructor(private val starts: IntArray,private val minEra: Int,private val numEras: Int,owner: Owner) {
+    internal interface Owner {
         fun currentTimeMillis(): Long
         /** Acquire the current default zone, then get its offset at the supplied instant. */
         fun defaultZoneOffset(time: Long): Int
@@ -50,13 +49,25 @@ internal class EraRulesCore private constructor(private val starts: IntArray,pri
         return minEra
     }
     companion object {
-        const val MIN_ENCODED_START: Int=-2147483391
-        fun getInstance(type: CalType,includeTentative: Boolean,owner: Owner): EraRulesCore=getInstance(type.getId(),includeTentative,owner)
-        fun getInstance(id: String,includeTentative: Boolean,owner: Owner): EraRulesCore {
+        const val MIN_ENCODED_START: Int = -2147483391
+
+        private object SystemTime : Owner {
+            override fun currentTimeMillis(): Long = Clock.System.now().toEpochMilliseconds()
+            override fun defaultZoneOffset(time: Long): Int = TimeZone.getDefault().getOffset(time)
+        }
+
+        fun getInstance(calType: CalType, includeTentativeEra: Boolean): EraRules =
+            getInstance(calType.getId(), includeTentativeEra)
+
+        fun getInstance(calId: String, includeTentativeEra: Boolean): EraRules =
+            getInstance(calId, includeTentativeEra, SystemTime)
+
+        internal fun getInstance(type: CalType,includeTentative: Boolean,owner: Owner): EraRules=getInstance(type.getId(),includeTentative,owner)
+        internal fun getInstance(id: String,includeTentative: Boolean,owner: Owner): EraRules {
             val eras=UResourceBundle.getBundleInstance(ICUData.ICU_BASE_NAME,"supplementalData")["calendarData"][id]["eras"]
             return fromResource(id,eras,includeTentative,owner)
         }
-        fun fromResource(id: String,eras: UResourceBundle,includeTentative: Boolean,owner: Owner): EraRulesCore {
+        internal fun fromResource(id: String,eras: UResourceBundle,includeTentative: Boolean,owner: Owner): EraRules {
             var count=eras.getSize()
             var firstTentative=Int.MAX_VALUE
             val dates=ArrayList<Int>(count)
@@ -99,7 +110,7 @@ internal class EraRulesCore private constructor(private val starts: IntArray,pri
             }
             var minEra=0
             while(dates.isNotEmpty() && dates[0]==0) { dates.removeAt(0); minEra++ }
-            return EraRulesCore(dates.toIntArray(),minEra,count,owner)
+            return EraRules(dates.toIntArray(),minEra,count,owner)
         }
         private fun parseEraCode(key: String?): Int {
             if(key==null) throw NumberFormatException()

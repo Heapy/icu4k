@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: Unicode-3.0
 package io.github.heapy.icu4k.impl.calendar
 
+import io.github.heapy.icu4k.impl.EraRules
+
 /** JapaneseCalendar era-specific overrides of the Gregorian framework. */
-internal class JapaneseCalendarCore(private val rules: EraRulesCore,private val currentEra: Int,private val owner: Owner) {
+internal class JapaneseCalendarCore(private val rules: EraRules,private val currentEra: Int,private val owner: Owner) {
     interface Owner {
         fun newerField(defaultField: Int,alternateField: Int): Int
         fun internalGet(field: Int): Int

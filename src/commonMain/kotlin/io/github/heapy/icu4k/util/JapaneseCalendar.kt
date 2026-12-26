@@ -6,10 +6,9 @@ package io.github.heapy.icu4k.util
 import io.github.heapy.icu4k.text.RbnfObjectStreamField
 
 import io.github.heapy.icu4k.impl.CalType
-import io.github.heapy.icu4k.impl.calendar.EraRulesCore
+import io.github.heapy.icu4k.impl.EraRules
 import io.github.heapy.icu4k.impl.calendar.JapaneseCalendarCore
 import io.github.heapy.icu4k.impl.calendar.japaneseEraConfiguration
-import kotlin.time.Clock
 
 /** Gregorian calendar with the era boundaries supplied by the pinned ICU data. */
 open class JapaneseCalendar : GregorianCalendar {
@@ -53,10 +52,9 @@ open class JapaneseCalendar : GregorianCalendar {
     companion object {
         private const val serialVersionUID = -2977189902603704691L
         private val serialPersistentFields: Array<RbnfObjectStreamField> = timeStateSerialFields("JapaneseCalendar")
-        private val ERA_RULES = EraRulesCore.getInstance(CalType.JAPANESE, JapaneseCalendarCore.enableTentativeEra(japaneseEraConfiguration()), object : EraRulesCore.Owner {
-            override fun currentTimeMillis(): Long = Clock.System.now().toEpochMilliseconds()
-            override fun defaultZoneOffset(time: Long): Int = TimeZone.getDefault().getOffset(time)
-        })
+        private val ERA_RULES = EraRules.getInstance(
+            CalType.JAPANESE, JapaneseCalendarCore.enableTentativeEra(japaneseEraConfiguration())
+        )
         // Runtime fields, not const vals: ICU intentionally prevents client inlining.
         @kotlin.jvm.JvmField val MEIJI = initializedInt(232)
         @kotlin.jvm.JvmField val TAISHO = initializedInt(233)
