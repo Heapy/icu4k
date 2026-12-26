@@ -17,7 +17,12 @@ class CharsetSelectorTest {
         assertEquals(all, selector.selectForString("A😀"))
         assertEquals(listOf("latin1", "UTF-8", "latin1"), selector.selectForString("café"))
         assertEquals(listOf("UTF-8"), selector.selectForString("😀中"))
-        assertEquals(emptyList(), selector.selectForString(0xdc00.toChar().toString()))
+        // Construct at runtime so JS constant folding cannot replace a lone surrogate with '?'.
+        for (unit in intArrayOf(0xd800, 0xdc00, 0xdfff)) {
+            val text = charArrayOf(unit.toChar()).concatToString()
+            assertEquals(unit, text.single().code)
+            assertEquals(emptyList(), selector.selectForString(text))
+        }
     }
 
     @Test fun distinctMaskWordsRemainIndependent() {
