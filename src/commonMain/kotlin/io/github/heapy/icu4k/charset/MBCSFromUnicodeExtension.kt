@@ -7,14 +7,14 @@ import io.github.heapy.icu4k.util.BinaryBuffer
 
 /** MBCS extension trie, longest-match lookup and stateful byte output. */
 internal object MBCSFromUnicodeExtension {
-    private fun word(b: BinaryBuffer, index: Int): Int {
+    internal fun word(b: BinaryBuffer, index: Int): Int {
         if (index < 0 || index > b.limit - 4) throw IndexOutOfBoundsException()
         val p = if (b.order == BinaryBuffer.ByteOrder.BIG_ENDIAN) index else index + 3
         val step = if (b.order == BinaryBuffer.ByteOrder.BIG_ENDIAN) 1 else -1
         return ((b.getByte(p).toInt() and 255) shl 24) or ((b.getByte(p + step).toInt() and 255) shl 16) or
             ((b.getByte(p + 2 * step).toInt() and 255) shl 8) or (b.getByte(p + 3 * step).toInt() and 255)
     }
-    private fun unit(b: BinaryBuffer, index: Int): Int {
+    internal fun unit(b: BinaryBuffer, index: Int): Int {
         if (index < 0 || index > b.limit - 2) throw IndexOutOfBoundsException()
         val a = b.getByte(index).toInt() and 255; val c = b.getByte(index + 1).toInt() and 255
         return if (b.order == BinaryBuffer.ByteOrder.BIG_ENDIAN) (a shl 8) or c else (c shl 8) or a
