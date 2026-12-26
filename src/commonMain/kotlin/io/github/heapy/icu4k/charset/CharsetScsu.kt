@@ -3,14 +3,16 @@
 // SPDX-License-Identifier: Unicode-3.0
 package io.github.heapy.icu4k.charset
 
+import io.github.heapy.icu4k.text.SCSU.FIXED
+import io.github.heapy.icu4k.text.SCSU.GAP
+import io.github.heapy.icu4k.text.SCSU.INITIAL
+import io.github.heapy.icu4k.text.SCSU.STATIC
+import io.github.heapy.icu4k.text.SCSU.direct
 import io.github.heapy.icu4k.util.BinaryBuffer
 
 /** Standard Compression Scheme for Unicode. ICU4J shares the windows between codecs of one charset. */
 internal class CharsetScsu {
     private companion object {
-        val STATIC = intArrayOf(0, 0x80, 0x100, 0x300, 0x2000, 0x2080, 0x2100, 0x3000)
-        val INITIAL = intArrayOf(0x80, 0xc0, 0x400, 0x600, 0x900, 0x3040, 0x30a0, 0xff00)
-        val FIXED = intArrayOf(0xc0, 0x250, 0x370, 0x530, 0x3040, 0x30a0, 0xff60)
         val ORDER = intArrayOf(7, 0, 3, 2, 4, 5, 6, 1)
         const val SQ0 = 1
         const val SDX = 0x0b
@@ -23,9 +25,6 @@ internal class CharsetScsu {
         const val UQU = 0xf0
         const val UDX = 0xf1
         const val RESERVED = 0xf2
-        const val GAP = 0xac00
-
-        fun direct(c: Int): Boolean = c in 0x20..0x7f || c == 0 || c == 9 || c == 10 || c == 13
     }
 
     private enum class State { COMMAND, QUOTE_HIGH, QUOTE_LOW, QUOTE, DEFINE_HIGH, DEFINE_LOW, DEFINE }
