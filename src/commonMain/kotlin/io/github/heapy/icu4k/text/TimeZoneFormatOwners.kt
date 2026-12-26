@@ -104,3 +104,31 @@ internal fun TimeZoneFormat.parseOwner(): TimeZoneFormatParseCore.OwnerQueries<T
         if (short) parseOffsetShortLocalizedGMT(text, pos) else parseOffsetLocalizedGMT(text, pos)
 }
 internal expect fun timeZoneGenericPattern(pattern: String?): TimeZoneGenericNamesCore.PatternFormatter
+
+internal val timeZoneDisplayNames = TimeZoneDisplayNameCore(object : TimeZoneDisplayNameCore.Owner<TimeZone> {
+    override fun currentTimeMillis() = kotlin.time.Clock.System.now().toEpochMilliseconds()
+    override fun getRawOffset(zone: TimeZone) = zone.getRawOffset()
+    override fun getDSTSavings(zone: TimeZone) = zone.getDSTSavings()
+    override fun useDaylightTime(zone: TimeZone) = zone.useDaylightTime()
+    override fun getCanonicalCLDRID(zone: TimeZone) = canonical(zone)
+
+    override fun getNames(locale: ULocale): TimeZoneDisplayNameCore.Names {
+        val names = TimeZoneNames.getInstance(locale)!!
+        return object : TimeZoneDisplayNameCore.Names {
+            override fun getDisplayName(id: String?, type: NameType, date: Long) =
+                names.getDisplayName(id, type.publicType(), date)
+        }
+    }
+
+    override fun getFormat(locale: ULocale): TimeZoneDisplayNameCore.Format<TimeZone> {
+        val formatter = TimeZoneFormat.getInstance(locale)
+        return object : TimeZoneDisplayNameCore.Format<TimeZone> {
+            override fun format(style: TimeZoneFormat.Style, zone: TimeZone, date: Long, timeType: Output<TimeZoneFormat.TimeType>) =
+                formatter.format(style, zone, date, timeType)
+            override fun formatOffsetLocalizedGMT(offset: Int) = formatter.formatOffsetLocalizedGMT(offset)
+            override fun formatOffsetShortLocalizedGMT(offset: Int) = formatter.formatOffsetShortLocalizedGMT(offset)
+            override fun formatOffsetISO8601Basic(offset: Int, useUtcIndicator: Boolean, isShort: Boolean, ignoreSeconds: Boolean) =
+                formatter.formatOffsetISO8601Basic(offset, useUtcIndicator, isShort, ignoreSeconds)
+        }
+    }
+}, assertionsEnabled = false)

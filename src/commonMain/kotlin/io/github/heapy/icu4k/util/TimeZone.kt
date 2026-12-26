@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Unicode-3.0
 package io.github.heapy.icu4k.util
 
+import io.github.heapy.icu4k.text.timeZoneDisplayNames
+import io.github.heapy.icu4k.impl.timezone.TimeZoneDisplayNameCore
 import io.github.heapy.icu4k.impl.timezone.TimeZoneBaseCore
 import io.github.heapy.icu4k.impl.timezone.TimeZoneMetadataCore
 import io.github.heapy.icu4k.impl.timezone.ZoneMetaCore
@@ -44,6 +46,12 @@ abstract class TimeZone : ICUCloneableBase, Freezable<TimeZone> {
     })
     open fun getOffset(date: Long): Int = base().getOffset(date)
     open fun getOffset(date: Long, local: Boolean, offsets: IntArray?) = base().getOffset(date, local, offsets)
+    fun getDisplayName(): String? = getDisplayName(ULocale.getDefault(ULocale.Category.DISPLAY))
+    fun getDisplayName(locale: ULocale?): String? = timeZoneDisplayNames.getDisplayName(this, false, LONG_GENERIC, locale)
+    fun getDisplayName(daylight: Boolean, style: Int): String? =
+        getDisplayName(daylight, style, ULocale.getDefault(ULocale.Category.DISPLAY))
+    open fun getDisplayName(daylight: Boolean, style: Int, locale: ULocale?): String? =
+        timeZoneDisplayNames.getDisplayName(this, daylight, style, locale)
     open fun getDSTSavings(): Int = base().getDSTSavings()
     open fun observesDaylightTime(): Boolean = base().observesDaylightTime()
     open fun hasSameRules(other: TimeZone?): Boolean = base().hasSameRules(other)
@@ -63,6 +71,14 @@ abstract class TimeZone : ICUCloneableBase, Freezable<TimeZone> {
         private val serialPersistentFields: Array<RbnfObjectStreamField> = timeStateSerialFields("TimeZone")
         const val UNKNOWN_ZONE_ID = TimeZoneMetadataCore.UNKNOWN_ZONE_ID
         const val GMT_ZONE_ID = TimeZoneMetadataCore.GMT_ZONE_ID
+        const val SHORT = TimeZoneDisplayNameCore.SHORT
+        const val LONG = TimeZoneDisplayNameCore.LONG
+        const val SHORT_GENERIC = TimeZoneDisplayNameCore.SHORT_GENERIC
+        const val LONG_GENERIC = TimeZoneDisplayNameCore.LONG_GENERIC
+        const val SHORT_GMT = TimeZoneDisplayNameCore.SHORT_GMT
+        const val LONG_GMT = TimeZoneDisplayNameCore.LONG_GMT
+        const val SHORT_COMMONLY_USED = TimeZoneDisplayNameCore.SHORT_COMMONLY_USED
+        const val GENERIC_LOCATION = TimeZoneDisplayNameCore.GENERIC_LOCATION
         const val TIMEZONE_ICU = 0
         const val TIMEZONE_JDK = 1
         val UNKNOWN_ZONE: TimeZone = ConstantZone(0, UNKNOWN_ZONE_ID).freeze()

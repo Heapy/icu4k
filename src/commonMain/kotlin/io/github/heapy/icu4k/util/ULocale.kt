@@ -6,13 +6,15 @@ import kotlin.jvm.JvmField
 import io.github.heapy.icu4k.lang.UScript
 import io.github.heapy.icu4k.text.LocaleDisplayNames
 import io.github.heapy.icu4k.impl.LocaleDefaults
+import io.github.heapy.icu4k.impl.ICUData
+import io.github.heapy.icu4k.impl.ICUResourceTableAccess
 import io.github.heapy.icu4k.impl.ICUResourceBundle
 import io.github.heapy.icu4k.impl.LocaleIDParser
 import io.github.heapy.icu4k.impl.LocaleIDs
 import io.github.heapy.icu4k.impl.SoftCache
 import io.github.heapy.icu4k.impl.locale.*
 
-/** ICU locale identity and BCP47 conversion. Locale services are being ported from ICU4J. */
+/** ICU locale identity, language tags and localized display information. */
 class ULocale private constructor(localeID: String, normalize: Boolean) : Comparable<ULocale>, ICUSerializable {
     private val localeID = if (normalize) getName(localeID) else localeID
     constructor(localeID: String) : this(localeID, true)
@@ -57,6 +59,11 @@ class ULocale private constructor(localeID: String, normalize: Boolean) : Compar
     fun getBaseName(): String = getBaseName(localeID)
     fun getLanguage(): String = base.getLanguage()
     fun getScript(): String = base.getScript()
+
+    fun getCharacterOrientation(): String =
+        ICUResourceTableAccess.getTableString(ICUData.ICU_BASE_NAME, this, "layout", "characters", "characters")!!
+    fun getLineOrientation(): String =
+        ICUResourceTableAccess.getTableString(ICUData.ICU_BASE_NAME, this, "layout", "lines", "lines")!!
 
     /** Returns the direction of the explicit script or, when absent, the likely script. */
     fun isRightToLeft(): Boolean {
