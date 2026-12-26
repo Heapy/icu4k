@@ -112,6 +112,11 @@ internal class CharsetCodec(
                 val lm = CharsetLmbcs(name.substringAfter('-').toInt())
                 CharsetCodec({ lm.Decoder() }, { lm.Encoder() }, repertoire = ::complete)
             }
+            "ISCII,version=0", "ISCII,version=1", "ISCII,version=2", "ISCII,version=3", "ISCII,version=4",
+            "ISCII,version=5", "ISCII,version=6", "ISCII,version=7", "ISCII,version=8" -> {
+                val iscii = CharsetIscii(name.last().digitToInt())
+                CharsetCodec({ iscii.Decoder() }, { iscii.Encoder() }, repertoire = iscii::addUnicodeSet)
+            }
             "SCSU" -> {
                 val scsu = CharsetScsu()
                 CharsetCodec({ scsu.Decoder() }, { scsu.Encoder() }, repertoire = ::complete)
