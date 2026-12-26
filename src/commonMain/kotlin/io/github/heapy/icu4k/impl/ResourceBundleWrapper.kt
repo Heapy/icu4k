@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Unicode-3.0
 package io.github.heapy.icu4k.impl
 
+import io.github.heapy.icu4k.impl.data.HolidayBundle
 import io.github.heapy.icu4k.util.*
 
 /** Shared wrapper, recursive loading and cache for Java class/property bundles. */
@@ -62,7 +63,11 @@ class ResourceBundleWrapper private constructor(private val bundle: JavaResource
                 else if (localeID.isNotEmpty()) { parent = instantiateBundle(baseName, "", defaultID, loader, disableFallback); parentIsRoot = true }
                 var result: ResourceBundleWrapper? = null
                 var properties = false
-                val classResult = try { loader.loadJavaBundleClass(name) } catch (failure: Exception) { JavaBundleClassResult.Rejected(failure) }
+                val classResult = try {
+                    if (baseName == HolidayBundle.BASE_NAME) HolidayBundle.load(name) else loader.loadJavaBundleClass(name)
+                } catch (failure: Exception) {
+                    JavaBundleClassResult.Rejected(failure)
+                }
                 when (classResult) {
                     is JavaBundleClassResult.Found -> result = wrap(classResult.bundle, baseName, localeID, parent)
                     JavaBundleClassResult.LoadProperties -> properties = true
