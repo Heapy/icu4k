@@ -1,10 +1,22 @@
 package io.github.heapy.icu4k.text
 
+import io.github.heapy.icu4k.impl.CacheValue
 import io.github.heapy.icu4k.util.ULocale
 import kotlin.test.*
 
+// The tests below assert cache hits. Native's weak entries can otherwise be collected between calls.
+internal inline fun withRetainedBreakIterators(block: () -> Unit) {
+    val wasStrong = CacheValue.futureInstancesWillBeStrong()
+    CacheValue.setStrength(CacheValue.Strength.STRONG)
+    try {
+        block()
+    } finally {
+        CacheValue.setStrength(if (wasStrong) CacheValue.Strength.STRONG else CacheValue.Strength.SOFT)
+    }
+}
+
 class BreakIteratorRegistrationTest {
-    @Test fun registeredInstanceIsClearedAndCachedAsPrototype() {
+    @Test fun registeredInstanceIsClearedAndCachedAsPrototype() = withRetainedBreakIterators {
         val locale = ULocale("zz_ZZ")
         val iterator = RuleBasedBreakIterator("!!forward; .;")
         iterator.setText("before")
@@ -26,7 +38,7 @@ class BreakIteratorRegistrationTest {
         assertNotSame(iterator, BreakIterator.getWordInstance(locale))
     }
 
-    @Test fun inheritedLocaleCacheIsRetainedUntilUnregistration() {
+    @Test fun inheritedLocaleCacheIsRetainedUntilUnregistration() = withRetainedBreakIterators {
         val parent = ULocale("qq")
         val child = ULocale("qq_QQ")
         val before = BreakIterator.getWordInstance(child)
