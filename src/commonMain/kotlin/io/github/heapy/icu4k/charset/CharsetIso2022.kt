@@ -63,7 +63,20 @@ internal class CharsetIso2022(private val locale: String, private val version: I
         )
         fun transition(key: Int, b: Int): Int {
             val token = TOKENS.indexOf(b.toChar())
-            return if (token <= 0) -1 else KEYS.binarySearch((key shl 5) + token)
+            if (token <= 0) return -1
+            val wanted = (key shl 5) + token
+            var low = 0
+            var high = KEYS.lastIndex
+            while (low <= high) {
+                val mid = (low + high) ushr 1
+                val value = KEYS[mid]
+                when {
+                    wanted < value -> high = mid - 1
+                    wanted > value -> low = mid + 1
+                    else -> return mid
+                }
+            }
+            return -2
         }
         fun partialKey(index: Int): Int = KEYS[index]
     }
