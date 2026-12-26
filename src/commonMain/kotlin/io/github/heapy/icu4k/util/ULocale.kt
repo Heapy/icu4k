@@ -3,6 +3,7 @@
 package io.github.heapy.icu4k.util
 
 import kotlin.jvm.JvmField
+import io.github.heapy.icu4k.lang.UScript
 import io.github.heapy.icu4k.text.LocaleDisplayNames
 import io.github.heapy.icu4k.impl.LocaleDefaults
 import io.github.heapy.icu4k.impl.ICUResourceBundle
@@ -56,6 +57,25 @@ class ULocale private constructor(localeID: String, normalize: Boolean) : Compar
     fun getBaseName(): String = getBaseName(localeID)
     fun getLanguage(): String = base.getLanguage()
     fun getScript(): String = base.getScript()
+
+    /** Returns the direction of the explicit script or, when absent, the likely script. */
+    fun isRightToLeft(): Boolean {
+        var script = getScript()
+        if (script.isEmpty()) {
+            val language = getLanguage()
+            if (language.isNotEmpty()) {
+                val directions = "root-en-es-pt-zh-ja-ko-de-fr-it-ar+he+fa+ru-nl-pl-th-tr-"
+                val index = directions.indexOf(language)
+                if (index >= 0) when (directions.getOrNull(index + language.length)) {
+                    '-' -> return false
+                    '+' -> return true
+                }
+            }
+            script = addLikelySubtags(this).getScript()
+        }
+        return script.isNotEmpty() && UScript.isRightToLeft(UScript.getCodeFromName(script))
+    }
+
     fun getCountry(): String = base.getRegion()
     fun getVariant(): String = base.getVariant()
     fun getKeywords(): MutableIterator<String>? = getKeywords(localeID)
