@@ -53,6 +53,7 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-011](#icu4j-011-charsetmatch-loops-at-the-stream-length-limit) | CharsetMatch loops when stream decoding reaches the requested limit | Reproduced defect | High | Not submitted |
 | [ICU4J-012](#icu4j-012-rangedaterule-repeats-a-range-and-inverts-membership) | RangeDateRule repeats a range and inverts membership | Reproduced defect | High | Not submitted |
 | [ICU4J-013](#icu4j-013-preference-copies-share-mutable-format-arrays) | Changing a thawed copy changes the original frozen preferences | Reproduced defect | Medium | Not submitted |
+| [ICU4J-014](#icu4j-014-duration-formatting-changes-the-input-period) | Formatting seconds with milliseconds mutates the period | Reproduced defect | Medium | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -626,6 +627,33 @@ The original prints `1.5` then `150%`. Both calls should produce `1.5`.
 ICU4K copies the mutable slots and clones service objects on access.
 `GlobalizationPreferencesTest.frozenOverridesDoNotShareMutableSlotsWithCopies`
 checks all three sets of overrides.
+
+## ICU4J 014 Duration formatting changes the input period
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`BasicPeriodFormatter` merges milliseconds into the seconds slot of the
+original count array. Later calls see the increased value and add the same
+milliseconds again.
+
+```java
+import com.ibm.icu.impl.duration.*;
+
+public class PeriodFormatRepro {
+    public static void main(String[] args) {
+        var formatter = BasicPeriodFormatterFactory.getDefault()
+            .setLocale("ja").setDisplayPastFuture(false).getFormatter();
+        var period = Period.at(1, TimeUnit.SECOND).and(250, TimeUnit.MILLISECOND);
+        System.out.println(formatter.format(period));
+        System.out.println(formatter.format(period));
+        System.out.println(period.getCount(TimeUnit.SECOND));
+    }
+}
+```
+
+The two calls print `1.250秒` and `1.500秒`. The stored count becomes `1.5`.
+ICU4K merges units into a local copy. The test
+`PeriodFormatterTest.millisecondFoldingDoesNotMutateThePeriod` checks both
+formatted output and stored counts.
 
 ## Upstream handoff
 
