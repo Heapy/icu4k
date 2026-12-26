@@ -5,7 +5,7 @@ Incremental port of Unicode ICU4J 78.3 to Common Kotlin.
 **Work in progress: this is not yet a replacement for ICU4J.**
 Algorithms belong in `commonMain`; ICU4J may be used only as a JVM test oracle.
 Targets: JVM, JavaScript/Node, Linux x64 and macOS arm64.
-Toolchain: Kotlin 2.4.21, Gradle 9.8.1; JDK 25 to run Gradle.
+Build with JDK 25, Kotlin 2.5.0 and the Gradle 9.9.4 wrapper.
 
 ```sh
 ./gradlew jvmTest jsNodeTest
