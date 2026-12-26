@@ -56,6 +56,7 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-014](#icu4j-014-duration-formatting-changes-the-input-period) | Formatting seconds with milliseconds mutates the period | Reproduced defect | Medium | Not submitted |
 | [ICU4J-015](#icu4j-015-positive-durations-become-past) | One-or-two unit periods lose their direction | Reproduced defect | Medium | Not submitted |
 | [ICU4J-016](#icu4j-016-zero-limits-do-not-reset) | Period builder retains cleared limits | Reproduced defect | Medium | Not submitted |
+| [ICU4J-017](#icu4j-017-subsecond-xml-durations-disappear) | A fractional first XML seconds field is treated as zero | Reproduced defect | Medium | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -686,6 +687,23 @@ System.out.println(f.getFixedUnitBuilder(TimeUnit.SECOND).create(500).isLessThan
 ```
 
 Both calls should print `false`. ICU4K replaces the stored limits. See `PeriodBuilderTest.limitsAreStrictCanBeClearedAndHandleLargeDurations`.
+
+## ICU4J 017 Subsecond XML durations disappear
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`BasicDurationFormat` skips leading fields when `Number.intValue()` returns zero. This also skips positive decimal values below one second.
+
+```java
+import com.ibm.icu.text.DurationFormat;
+import com.ibm.icu.util.ULocale;
+import javax.xml.datatype.DatatypeFactory;
+var format = DurationFormat.getInstance(ULocale.ENGLISH);
+var xml = DatatypeFactory.newInstance();
+System.out.println(format.format(xml.newDuration("PT0.5S"))); // less than 1 millisecond from now
+System.out.println(format.format(xml.newDuration("PT1.5S"))); // 1 second and 500 milliseconds
+```
+
+Check the fractional part before discarding the field. ICU4K renders `PT0.5S` as `500 milliseconds` in English. See `DurationFormatTest.xmlFieldsAndFractionalSeconds` and `DurationFormatOracleTest.javaXmlAndLongInputsAcrossResourceLocales`.
 
 ## Upstream handoff
 
