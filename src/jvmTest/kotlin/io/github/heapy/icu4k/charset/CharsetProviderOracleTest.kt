@@ -20,10 +20,6 @@ class CharsetProviderOracleTest {
     private val port = CharsetProviderICU()
     private val canonical = Reference::class.java.getDeclaredField("icuCanonicalName").apply { isAccessible = true }
 
-    private fun pending(cs: Reference): Boolean = canonical.get(cs).toString().let {
-        it.startsWith("ISO_2022,")
-    }
-
     @Test fun canonicalNamesAndEveryAliasMatchSource() {
         val all = ReferenceProvider.getAllNames()
         assertContentEquals(all, CharsetProviderICU.getAllNames())
@@ -39,7 +35,7 @@ class CharsetProviderOracleTest {
     }
 
     @Test fun namesMetadataAndRepertoiresMatchSource() {
-        val expected = source.charsets().asSequence().map { it as Reference }.filterNot(::pending).toList()
+        val expected = source.charsets().asSequence().map { it as Reference }.toList()
         assertEquals(expected.map { it.name() }, CharsetProviderICU.getAvailableNames().toList())
         val offered = port.charsets()
         val left = ReferenceSet()
@@ -80,7 +76,6 @@ class CharsetProviderOracleTest {
         for (name in ReferenceProvider.getAllNames() + arrayOf("UTF-8,swaplfnl", "x-UTF-8", "cp037,swaplfnl",
             "x-cp1251", "x-foo", "latin1", "ibm-37", "gb18030", "utf_8", "cp932", "Big5", "")) {
             val ref = source.charsetForName(name) as Reference?
-            if (ref != null && pending(ref)) continue
             val actual = port.charsetForName(name)
             if (ref == null) {
                 assertNull(actual, name)
@@ -101,7 +96,7 @@ class CharsetProviderOracleTest {
         val bytes = listOf(byteArrayOf(), byteArrayOf(0), byteArrayOf(65), byteArrayOf(-1, -2, 0), byteArrayOf(-128),
             byteArrayOf(-61), byteArrayOf(-30, -126), byteArrayOf(0, -19, -96, -128), byteArrayOf(0x1b, 0x24))
         val offered = port.charsets()
-        for (ref in source.charsets().asSequence().map { it as Reference }.filterNot(::pending)) {
+        for (ref in source.charsets().asSequence().map { it as Reference }) {
             val cs = offered.next()
             assertEquals(ref.name(), cs.name())
             for (text in samples) {

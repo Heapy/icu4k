@@ -117,6 +117,13 @@ internal class CharsetCodec(
                 val iscii = CharsetIscii(name.last().digitToInt())
                 CharsetCodec({ iscii.Decoder() }, { iscii.Encoder() }, repertoire = iscii::addUnicodeSet)
             }
+            "ISO_2022,locale=ja,version=0", "ISO_2022,locale=ja,version=1", "ISO_2022,locale=ja,version=2",
+            "ISO_2022,locale=ja,version=3", "ISO_2022,locale=ja,version=4", "ISO_2022,locale=ko,version=0",
+            "ISO_2022,locale=ko,version=1", "ISO_2022,locale=zh,version=0", "ISO_2022,locale=zh,version=1",
+            "ISO_2022,locale=zh,version=2" -> {
+                val iso = CharsetIso2022(name.substringAfter("locale=").substringBefore(','), name.last().digitToInt())
+                CharsetCodec({ iso.Decoder() }, { iso.Encoder() }, repertoire = { iso.addUnicodeSet(it) })
+            }
             "SCSU" -> {
                 val scsu = CharsetScsu()
                 CharsetCodec({ scsu.Decoder() }, { scsu.Encoder() }, repertoire = ::complete)
