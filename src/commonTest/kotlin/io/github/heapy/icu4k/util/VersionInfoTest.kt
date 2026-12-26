@@ -3,6 +3,16 @@ package io.github.heapy.icu4k.util
 import kotlin.test.*
 
 class VersionInfoTest {
+    @Test fun canonicalInstancesAndDataVersions() {
+        assertSame(VersionInfo.UNICODE_1_1_5, VersionInfo.getInstance("1.1.5"))
+        assertSame(VersionInfo.UNICODE_15_1, VersionInfo.getInstance(15, 1, 0, 0))
+        assertSame(VersionInfo.getInstance(200), VersionInfo.getInstance("200.0.0"))
+        assertSame(VersionInfo.ICU_VERSION, VersionInfo.ICU_DATA_VERSION)
+        assertSame(VersionInfo.ICU_VERSION, io.github.heapy.icu4k.impl.ICUDataVersion.getDataVersion())
+        assertEquals("78b", VersionInfo.ICU_DATA_VERSION_PATH)
+        assertEquals("International Components for Unicode for Kotlin 78.3", VersionInfo.versionReport().first())
+    }
+
     @Test fun parsesAndFormats() {
         assertEquals("78.3.0.0", VersionInfo.getInstance("78.3").toString())
         assertEquals(VersionInfo.getInstance(78, 3), VersionInfo.getInstance("78.3.0.0"))
