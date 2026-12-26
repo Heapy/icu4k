@@ -24,7 +24,16 @@ internal class MBCSConverterData private constructor(
         private set
     val minBytesPerChar = sharedData.staticData.minBytesPerChar.toInt()
     val substitution = sharedData.staticData.subChar.copyOf(sharedData.staticData.subCharLen.toInt())
-    val subChar1 = sharedData.staticData.subChar1
+    var subChar1 = sharedData.staticData.subChar1
+        private set
+    val subChar: ByteArray get() = sharedData.staticData.subChar
+    var subCharLength = sharedData.staticData.subCharLen.toInt()
+        private set
+    internal fun replaceSubstitution(value: ByteArray) {
+        value.copyInto(subChar)
+        subCharLength = value.size.toByte().toInt()
+        subChar1 = 0
+    }
     init { initialize(options) }
 
     private fun initialize(requestedOptions: Int) {

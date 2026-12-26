@@ -18,7 +18,7 @@ internal fun BinaryBuffer.putCharsetByte(value: Byte) {
 
 /** ICU from-Unicode state, callbacks, replay, overflow and protected NIO-loop adapter. */
 internal abstract class CharsetEncoderRuntime(
-    val maxBytesPerChar: Int, replacement: ByteArray, val subChar1: Byte = 0,
+    val maxBytesPerChar: Int, replacement: ByteArray, open val subChar1: Byte = 0,
     val maxCharsPerByte: Float = 1f,
 ) {
     var errorBuffer = ByteArray(30)

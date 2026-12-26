@@ -12611,3 +12611,40 @@ regressions cover alias execution and deferred factory failure.
 - Full validation passed in 7m 46s: JVM 2,897 tests; Node 1,451 tests (one
   skipped); macOS Native 1,449 tests; zero failures/errors. Linux Native test
   compilation passed using the full validation command recorded above.
+
+### MBCS streaming encoder (ICU4J 78.3)
+
+- Ported the complete internal CharsetEncoderMBCS path: single-byte BMP,
+  single-byte supplementary, double-byte and general output loops; EUC layouts;
+  DBCS-only restrictions; swaplfnl; fallback/private-use handling; all GB18030
+  algorithmic ranges; standard and KEIS/JEF/JIPS shift bytes and final SI.
+- Integrated initial/continued extension matching, saved first code points,
+  partial tails, replay, output queues, substitutions and replacement changes.
+  Source-specific cursor, offset and overflow behavior remains intact, including
+  the double-byte loop's check for two remaining bytes after writing its first.
+- Replacement updates share source charset ownership semantics: the four-byte
+  static substitution array is mutated, the owner length changes and subChar1
+  becomes zero. Existing decoders see the updated subChar1. Other existing/new encoders
+  retain the original replacement getter values, but substitutions use the
+  current owner data. A live JVM oracle verifies the interaction across instances.
+- Independent source goldens cover all 190 .cnv tables and swaplfnl variants:
+  651,584 streaming configurations (including real extension paths, pending/replay
+  states, NIO, independent chunks, read-only/opaque buffers and shift options).
+  Another 49,813,440 single-character queries compare every BMP unit plus selected
+  supplementary boundaries, with fallback disabled/enabled. The source's limited
+  query support and ignored swaplfnl in this helper are retained.
+- The 1,520 bulk streaming configurations enumerate all UTF-16 units with skip and
+  substitute callbacks: 99,614,720 input units across converter/fallback variants.
+  Each streaming trace checks results, positions, output/offsets, every runtime
+  field/array and mutable charset substitution metadata after every call.
+- The test harness bounds MBCS traces to 64 calls because source can repeat
+  OVERFLOW without progress for small offset buffers. Explicit custom callbacks
+  on both source and port stop recursive callback delegation at depth 8: some
+  DBCS codecs cannot encode the escape alphabet, and the standard escape callback
+  then recurses until stack overflow. These are test-only bounds; production
+  encoding/callbacks have no newly introduced iteration or recursion limits.
+- Reproduce with `scripts/oracles/MBCSEncoderGoldens.java`, the pinned ICU4J
+  core/charset jars and the upstream charset data directory.
+- This completes the internal MBCS encoder. Remaining algorithmic codec families,
+  charset UnicodeSet/provider integration and public charset/detector APIs are
+  still pending; the full ICU4J port is not complete.

@@ -10,7 +10,7 @@ internal val encoderNonStringContext = object {
 internal fun encoderConfigure(latin: Boolean, mode: Int, seed: Int): CharsetSingleByteEncoder =
     CharsetSingleByteEncoder(latin).also { encoderApplyConfiguration(it, mode, seed) }
 
-internal fun encoderApplyConfiguration(encoder: CharsetEncoderRuntime, mode: Int, seed: Int) {
+internal fun encoderApplyConfiguration(encoder: CharsetEncoderRuntime, mode: Int, seed: Int, decorate: ((CharsetEncoderCallback) -> CharsetEncoderCallback)? = null) {
     if (mode in listOf(1, 8, 9)) {
         encoder.onMalformedInput(CharsetCodingErrorAction.REPLACE); encoder.onUnmappableCharacter(CharsetCodingErrorAction.REPLACE)
         if (mode == 8) encoder.replaceWith(byteArrayOf(42))
@@ -29,6 +29,7 @@ internal fun encoderApplyConfiguration(encoder: CharsetEncoderRuntime, mode: Int
                 if (count++ == 0) { e.preFromUArray[0] = 'R'; e.preFromULength = -1; if (mode == 11) CharsetCoderResult.UNDERFLOW else CharsetCoderResult.OVERFLOW } else error
             }
         }
+        if (decorate != null) cb = decorate(cb)
         encoder.setFromUCallback(CharsetCoderResult.malformedForLength(1), cb, context)
         encoder.setFromUCallback(CharsetCoderResult.unmappableForLength(1), cb, context)
     }
@@ -42,8 +43,13 @@ internal fun encoderApplyConfiguration(encoder: CharsetEncoderRuntime, mode: Int
 internal fun encoderGoldenRun(latin: Boolean, hex: String, split: Int, capacity: Int, mode: Int, seed: Int, backend: Int, nio: Boolean, local: Boolean): String =
     encoderRuntimeRun(latin.toString(), encoderConfigure(latin, mode, seed), hex, split, capacity, mode, seed, backend, nio, local)
 
-internal fun encoderRuntimeRun(label: String, encoder: CharsetEncoderRuntime, hex: String, split: Int, capacity: Int, mode: Int, seed: Int, backend: Int, nio: Boolean, local: Boolean, privateState: () -> List<Int> = { emptyList() }): String {
-    val raw = hex.chunked(4).map { it.toInt(16).toChar() }.toCharArray()
+internal fun encoderRuntimeRun(
+    label: String, encoder: CharsetEncoderRuntime, hex: String, split: Int, capacity: Int,
+    mode: Int, seed: Int, backend: Int, nio: Boolean, local: Boolean, maxCalls: Int = 1000,
+    prepared: CharArray? = null,
+    privateState: () -> List<Int> = { emptyList() },
+): String {
+    val raw = prepared ?: CharArray(hex.length / 4) { hex.substring(it * 4, it * 4 + 4).toInt(16).toChar() }
     val sourceOffset = if (backend in listOf(1, 2, 7) || local) 2 else 0
     val targetOffset = if (backend in listOf(1, 2, 7)) 2 else 0
     val padded = CharArray(raw.size + 4); raw.copyInto(padded, sourceOffset)
@@ -73,7 +79,8 @@ internal fun encoderRuntimeRun(label: String, encoder: CharsetEncoderRuntime, he
         add(encoder.errorBuffer.contentHashCode()); add(encoder.preFromUArray.contentHashCode()); add(encoder.invalidUCharBuffer.contentHashCode())
         add(encoder.fromUContext?.hashCode() ?: 0); add(encoder.replacement.contentHashCode()); add(encoder.malformedInputAction.toString().hashCode()); add(encoder.unmappableCharacterAction.toString().hashCode())
         for (value in privateState()) add(value)
-        check(++count <= 1000) { "Encoder did not terminate: $label/$hex/$mode/$seed/$backend" }
+        check(++count <= maxCalls) { "Encoder did not terminate: $label/$hex/$mode/$seed/$backend" }
+        if (maxCalls < 1000 && count == maxCalls) break
         if (failed) break
         if (nio) {
             if (result!!.isUnderflow()) {

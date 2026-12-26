@@ -10,7 +10,7 @@ internal fun interface CharsetDecoderCallback {
 }
 
 /** Shared ICU streaming state/error/replay machinery; a concrete decoder supplies decodeLoop. */
-internal abstract class CharsetDecoderRuntime(val maxBytesPerChar: Int, val subChar1: Byte = 0, private val maxCharsPerByte: Float = 1f) {
+internal abstract class CharsetDecoderRuntime(val maxBytesPerChar: Int, open val subChar1: Byte = 0, private val maxCharsPerByte: Float = 1f) {
     var toUnicodeStatus = 0
     val toUBytesArray = ByteArray(128)
     var toUBytesBegin = 0

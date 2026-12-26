@@ -8,6 +8,7 @@ import io.github.heapy.icu4k.util.BinaryBuffer
 /** Table-driven ICU MBCS decoder, including extensions, SI/SO and GB18030 ranges. */
 internal class CharsetMBCSDecoder(val converter: MBCSConverterData) :
     CharsetDecoderRuntime(converter.maxBytesPerChar, converter.subChar1) {
+    override val subChar1: Byte get() = converter.subChar1
     private val table get() = converter.sharedData.mbcs
     private val states get() = if (converter.options and 0x10 != 0) table.swapLFNLStateTable!! else table.stateTable
     private fun state(entry: Int) = (entry ushr 24) and 127
