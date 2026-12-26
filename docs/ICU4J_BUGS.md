@@ -54,6 +54,8 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-012](#icu4j-012-rangedaterule-repeats-a-range-and-inverts-membership) | RangeDateRule repeats a range and inverts membership | Reproduced defect | High | Not submitted |
 | [ICU4J-013](#icu4j-013-preference-copies-share-mutable-format-arrays) | Changing a thawed copy changes the original frozen preferences | Reproduced defect | Medium | Not submitted |
 | [ICU4J-014](#icu4j-014-duration-formatting-changes-the-input-period) | Formatting seconds with milliseconds mutates the period | Reproduced defect | Medium | Not submitted |
+| [ICU4J-015](#icu4j-015-positive-durations-become-past) | One-or-two unit periods lose their direction | Reproduced defect | Medium | Not submitted |
+| [ICU4J-016](#icu4j-016-zero-limits-do-not-reset) | Period builder retains cleared limits | Reproduced defect | Medium | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -654,6 +656,36 @@ The two calls print `1.250秒` and `1.500秒`. The stored count becomes `1.5`.
 ICU4K merges units into a local copy. The test
 `PeriodFormatterTest.millisecondFoldingDoesNotMutateThePeriod` checks both
 formatted output and stored counts.
+
+## ICU4J 015 Positive durations become past
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`OneOrTwoUnitBuilder` returns `Period.at` without applying the direction when the leading count reaches two. The same positive duration is in the future with `SingleUnitBuilder`.
+
+```java
+import com.ibm.icu.impl.duration.BasicPeriodFormatterService;
+var factory = BasicPeriodFormatterService.getInstance().newPeriodBuilderFactory();
+System.out.println(factory.getOneOrTwoUnitBuilder().create(7200000).isInFuture()); // false
+```
+
+Apply `inPast(inPast)` in both paths. ICU4K applies the direction once after construction. See `PeriodBuilderTest.positiveDurationsStayInTheFutureForAllMagnitudes`.
+
+## ICU4J 016 Zero limits do not reset
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`PeriodBuilderFactory` documents that zero restores the default. Both setters compare the argument with its scaled value instead of comparing the stored limit with that value.
+
+```java
+import com.ibm.icu.impl.duration.*;
+var f = BasicPeriodFormatterService.getInstance().newPeriodBuilderFactory();
+f.setAvailableUnitRange(TimeUnit.SECOND, TimeUnit.HOUR);
+f.setMaxLimit(1).setMaxLimit(0);
+f.setMinLimit(1).setMinLimit(0);
+System.out.println(f.getSingleUnitBuilder().create(7200000).isMoreThan()); // true
+System.out.println(f.getFixedUnitBuilder(TimeUnit.SECOND).create(500).isLessThan()); // true
+```
+
+Both calls should print `false`. ICU4K replaces the stored limits. See `PeriodBuilderTest.limitsAreStrictCanBeClearedAndHandleLargeDurations`.
 
 ## Upstream handoff
 
