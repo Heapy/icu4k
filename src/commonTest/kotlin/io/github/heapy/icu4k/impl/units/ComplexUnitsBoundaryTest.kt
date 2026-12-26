@@ -1,6 +1,7 @@
 package io.github.heapy.icu4k.impl.units
 
 import io.github.heapy.icu4k.impl.number.*
+import io.github.heapy.icu4k.number.NumberFormatter
 import io.github.heapy.icu4k.number.Precision
 import io.github.heapy.icu4k.util.BigDecimal
 import io.github.heapy.icu4k.util.MeasureUnit
@@ -19,6 +20,16 @@ class ComplexUnitsBoundaryTest {
         val integer = exact.toNumber()
         assertEquals("18446744073709551616", integer.toString()); assertEquals(961, integer.hashCode())
     }
+    @Test fun retainAllDigitsWhenFormattingMixedIntegersThroughNumber() {
+        val formatter = NumberFormatter.withLocale(ULocale.ENGLISH)
+            .grouping(NumberFormatter.GroupingStrategy.OFF)
+        for (decimal in listOf("18446744073709551616", "18446744073709551617", "-18446744073709551617")) {
+            val integer: Number = MixedUnitInteger(BigDecimal(decimal)).toNumber()
+            assertEquals(decimal, DecimalQuantity_DualStorageBCD(integer).toPlainString())
+            assertEquals(decimal, formatter.format(integer).toString())
+        }
+    }
+
     @Test fun preferenceHandlerResolvesBogusRounderAndExposesMeasures() {
         val micros = MicroProps(false).apply { rounder = Precision.BogusRounder() }
         val handler = UsagePrefsHandler(ULocale("en_US"), MeasureUnit.METER, "person-height", MicroPropsGenerator { micros })
