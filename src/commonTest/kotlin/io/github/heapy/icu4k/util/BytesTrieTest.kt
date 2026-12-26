@@ -8,6 +8,12 @@ class BytesTrieTest {
         val iter = trie.iterator()
         val entry = iter.next()
         assertContentEquals(byteArrayOf(97), entry.toByteArray())
+        val view = entry.bytesAsByteBuffer()
+        assertTrue(view.isReadOnly)
+        assertEquals(1, view.remaining)
+        assertFailsWith<UnsupportedOperationException> { view.writeByte(0) }
+        assertEquals(97, view.readUnsignedByte())
+        assertEquals(0, entry.bytesAsByteBuffer().position)
         assertEquals(1, entry.value)
         assertSame(entry, iter.next())
         assertContentEquals(byteArrayOf(97, 98), entry.toByteArray())

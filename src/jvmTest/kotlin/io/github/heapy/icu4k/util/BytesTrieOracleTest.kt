@@ -7,6 +7,22 @@ import kotlin.random.Random
 import kotlin.test.*
 
 class BytesTrieOracleTest {
+    @Test fun viewTracksEntryStorageWithIndependentBounds() {
+        val bytes = byteArrayOf(16, 97, 34, 16, 98, 37)
+        val java = JavaTrie(bytes, 0).iterator()
+        val common = BytesTrie(bytes, 0).iterator()
+        val saved = common.next().bytesAsByteBuffer()
+        val original = java.next().bytesAsByteBuffer()
+        assertEquals(original.capacity(), saved.capacity)
+        assertEquals(original.limit(), saved.limit)
+        val next = common.next().bytesAsByteBuffer()
+        val other = java.next().bytesAsByteBuffer()
+        assertContentEquals(ByteArray(other.remaining()) { other.get() }, next.readBytes(next.remaining))
+        original.limit(2)
+        saved.limit = 2
+        assertEquals(original.get(1), saved.getByte(1))
+    }
+
     private fun compare(j: JavaTrie, k: BytesTrie) {
         assertEquals(j.current().name, k.current().name)
         assertEquals(j.state64, k.getState64())

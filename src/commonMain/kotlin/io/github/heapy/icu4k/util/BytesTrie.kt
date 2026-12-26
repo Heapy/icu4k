@@ -168,7 +168,9 @@ class BytesTrie(private val bytes: ByteArray, private val root: Int) : Iterable<
         fun bytesLength(): Int = length
         fun byteAt(index: Int): Byte = bytes[index]
         fun copyBytesTo(dest: ByteArray, offset: Int) { bytes.copyInto(dest, offset, 0, length) }
-        /** Portable snapshot replacing the Java read-only ByteBuffer view. */
+        /** Read-only view shared with the iterator until it advances. */
+        fun bytesAsByteBuffer(): BinaryBuffer = BinaryBuffer(bytes, isReadOnly = true).also { it.limit = length }
+        /** Independent snapshot of the key. */
         fun toByteArray(): ByteArray = bytes.copyOf(length)
         private fun ensureCapacity(size: Int) {
             if (bytes.size < size) bytes = bytes.copyOf(minOf(2 * bytes.size, 2 * size))
