@@ -4,6 +4,7 @@
 package io.github.heapy.icu4k.impl
 
 import io.github.heapy.icu4k.text.UTF16
+import io.github.heapy.icu4k.text.UnicodeMatcher
 
 /** Shared ICU string, escaping and append utilities. */
 internal object Utility {
@@ -226,6 +227,118 @@ internal object Utility {
         appendUtilityText(appendable, string)
         return appendable
     }
+    const val LINE_SEPARATOR = "\n"
+
+    private fun StringBuilder.appendSourceChar(c: Char) {
+        when {
+            c == '\n' -> append("\\n")
+            c == '\t' -> append("\\t")
+            c == '\r' -> append("\\r")
+            c < ' ' || c == '"' || c == '\\' -> append('\\').append(c.code.toString(8).padStart(3, '0'))
+            c <= '~' -> append(c)
+            else -> append("\\u").append(hex(c.code.toLong()))
+        }
+    }
+
+    fun formatForSource(s: String): String = buildString {
+        var i = 0
+        while (i < s.length) {
+            if (i != 0) append('+').append(LINE_SEPARATOR)
+            append("        \"")
+            val start = length
+            while (i < s.length && length - start < 69) appendSourceChar(s[i++])
+            append('"')
+        }
+    }
+
+    fun format1ForSource(s: String): String = buildString {
+        append('"')
+        for (c in s) appendSourceChar(c)
+        append('"')
+    }
+
+    fun hex(s: CharSequence): String = hex(s, 4, ",")
+    fun hex(s: CharSequence, width: Int, separator: CharSequence): String =
+        hex(s, width, separator, true, StringBuilder()).toString()
+
+    fun <T : Appendable> hex(s: CharSequence, width: Int, separator: CharSequence, useCodePoints: Boolean, result: T): T {
+        var i = 0
+        while (i < s.length) {
+            if (i != 0) appendUtilityNumberPart(result, separator, false)
+            val cp = if (useCodePoints) UTF16.charAt(s, i) else s[i].code
+            appendUtilityNumberPart(result, hex(cp.toLong(), width), false)
+            i += UTF16.getCharCount(cp)
+        }
+        return result
+    }
+
+    fun hex(bytes: ByteArray, start: Int, end: Int, separator: String): String = buildString {
+        for (i in start until end) {
+            if (i != 0) append(separator)
+            append(hex(bytes[i].toLong()))
+        }
+    }
+
+    fun split(s: String, divider: Char, output: Array<in String>) {
+        var from = 0
+        var n = 0
+        for (i in s.indices) if (s[i] == divider) {
+            output[n++] = s.substring(from, i)
+            from = i + 1
+        }
+        output[n++] = s.substring(from)
+        while (n < output.size) output[n++] = ""
+    }
+
+    fun split(s: String, divider: Char): Array<String> = s.split(divider).toTypedArray()
+    fun lookup(source: String, target: Array<out String?>): Int = target.indexOfFirst { it == source }
+
+    fun appendToRule(rule: StringBuilder, matcher: UnicodeMatcher?, escape: Boolean, quote: StringBuilder) {
+        if (matcher != null) appendToRule(rule, matcher.toPattern(escape), true, escape, quote)
+    }
+
+    fun compareUnsigned(source: Int, target: Int): Int = source.toUInt().compareTo(target.toUInt())
+    fun highBit(n: Int): Byte = if (n <= 0) -1 else (31 - n.countLeadingZeroBits()).toByte()
+    fun valueOf(source: IntArray): String = buildString(source.size) { for (cp in source) UTF16.append(this, cp) }
+    fun repeat(s: String, count: Int): String = if (count <= 0) "" else s.repeat(count)
+
+    // Match Java's default (ASCII) whitespace class and discard trailing empty fields.
+    private val whitespace = Regex("[ \\t\\n\\u000B\\f\\r]+")
+    private fun List<String>.trimTrailingFields(): List<String> = if (size == 1) this else dropLastWhile { it.isEmpty() }
+
+    fun splitString(src: String, target: String): Array<String> = when {
+        src.isEmpty() -> arrayOf("")
+        target.isEmpty() -> Array(src.length) { src[it].toString() }
+        else -> src.split(target).trimTrailingFields().toTypedArray()
+    }
+
+    fun splitWhitespace(src: String): Array<String> = src.split(whitespace).trimTrailingFields().toTypedArray()
+
+    fun fromHex(string: String, minLength: Int, separator: String?): String =
+        fromHex(string, minLength, separator?.let { Regex(it) } ?: whitespace)
+
+    fun fromHex(string: String, minLength: Int, separator: Regex): String = buildString {
+        for (part in string.split(separator).trimTrailingFields()) {
+            require(part.length >= minLength) { "code point too short: $part" }
+            UTF16.append(this, part.toInt(16))
+        }
+    }
+
+    fun addExact(x: Int, y: Int): Int {
+        val sum = x + y
+        if (((x xor sum) and (y xor sum)) < 0) throw ArithmeticException("integer overflow")
+        return sum
+    }
+
+    fun charSequenceHashCode(value: CharSequence): Int {
+        var hash = 0
+        for (c in value) hash = hash * 31 + c.code
+        return hash
+    }
+
+    fun joinStrings(delimiter: CharSequence, elements: Iterable<CharSequence?>): String =
+        elements.asSequence().filterNotNull().joinToString(delimiter)
+
     fun escape(source: String): String = buildString {
         var i = 0
         while (i < source.length) {
