@@ -61,6 +61,8 @@ Priority is local triage priority, not an upstream severity assignment.
 | [ICU4J-019](#icu4j-019-unicodemap-can-mutate-after-freezing) | setMissing bypasses the frozen flag | Reproduced defect | Medium | Not submitted |
 | [ICU4J-020](#icu4j-020-unicodemapiterator-loses-string-values) | Iterator does not load the value of a string entry | Reproduced defect | Medium | Not submitted |
 | [ICU4J-021](#icu4j-021-unicodemap-export-requires-a-string-key) | Exporting a map with only code points throws | Reproduced defect | Medium | Not submitted |
+| [ICU4J-022](#icu4j-022-empty-first-resource-line-throws) | ResourceReader checks the first character of an empty line | Reproduced defect | Medium | Not submitted |
+| [ICU4J-023](#icu4j-023-leading-escape-in-a-token-stays-literal) | TokenIterator skips decoding the first unquoted character | Reproduced defect | Medium | Not submitted |
 
 ## ICU4J 001 Region overrides depend on the host locale
 
@@ -765,6 +767,35 @@ map.putAllInto(new java.util.HashMap<>()); // NullPointerException
 ```
 
 Copy the optional table only when present. ICU4K exports strings and code points in a single traversal. See `UnicodeMapTest.frozenMapsAndCopiesIncludeStrings`.
+
+## ICU4J 022 Empty first resource line throws
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`readLine` checks for byte-order marks on the first line before checking its length.
+
+```java
+import com.ibm.icu.impl.data.ResourceReader;
+import java.io.ByteArrayInputStream;
+var reader = new ResourceReader(new ByteArrayInputStream("\nexample".getBytes()), "sample", "UTF-8");
+reader.readLine(); // StringIndexOutOfBoundsException
+```
+
+Return an empty string for a blank line. ICU4K checks `firstOrNull()` before removing a marker. See `ResourceReaderTest.firstBlankLineSplitCrLfAndReset`.
+
+## ICU4J 023 Leading escape in a token stays literal
+
+Reproduced with ICU4J 78.3 and OpenJDK 25.0.5.1 on macOS arm64, 2026-12-26.
+`nextToken` appends the first unquoted character before entering the escape-processing loop.
+
+```java
+import com.ibm.icu.impl.data.*;
+import java.io.ByteArrayInputStream;
+var bytes = "\\u0041 x\\u0041".getBytes();
+var it = new TokenIterator(new ResourceReader(new ByteArrayInputStream(bytes), "sample", "UTF-8"));
+System.out.println(it.next() + " " + it.next()); // \u0041 xA
+```
+
+Process the first unquoted character in the same loop. ICU4K returns `A` and `xA`. See `ResourceReaderTest.quotedTokensLeadingEscapesAndErrors`.
 
 ## Upstream handoff
 
