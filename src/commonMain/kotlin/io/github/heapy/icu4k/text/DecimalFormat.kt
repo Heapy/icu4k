@@ -20,7 +20,7 @@ import io.github.heapy.icu4k.math.MathContext as IcuMathContext
 import kotlin.jvm.Transient
 
 /** Mutable ICU decimal formatter, with immutable published formatting snapshots. */
-open class DecimalFormat private constructor(@Transient internal var runtime: DecimalFormatCore?) : NumberFormat() {
+open class DecimalFormat internal constructor(@Transient internal var runtime: DecimalFormatCore?) : NumberFormat() {
     private val serialVersionOnStream = 5
     @Transient private var icuMathContextForm = IcuMathContext.PLAIN
     constructor() : this(DecimalFormatCore.createDefault())
@@ -145,8 +145,12 @@ open class DecimalFormat private constructor(@Transient internal var runtime: De
     open fun getFixedDecimal(number: Double): PluralRules.IFixedDecimal? = core.getFixedDecimal(number)
     fun interface PropertySetter { fun set(properties: DecimalFormatProperties) }
     open fun setProperties(setter: PropertySetter?): Unit = configured { value -> value.setProperties { setter!!.set(it) } }
+    internal open fun newPortableClone(): DecimalFormat = DecimalFormat(null as DecimalFormatCore?)
     public override fun clone(): DecimalFormat {
-        val other = (cloneHost() as DecimalFormat?) ?: DecimalFormat(null as DecimalFormatCore?).also { copyNumberFormatTo(it); it.icuMathContextForm = icuMathContextForm }
+        val other = (cloneHost() as DecimalFormat?) ?: newPortableClone().also {
+            copyNumberFormatTo(it)
+            it.icuMathContextForm = icuMathContextForm
+        }
         other.runtime = core.copy(other.getLocale(ULocale.ACTUAL_LOCALE))
         return other
     }
