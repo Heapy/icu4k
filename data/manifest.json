@@ -32104,5 +32104,27 @@
     "translit/": "icu4j/main/translit/src/main/resources/com/ibm/icu/impl/data/icudata",
     "lang/": "icu4j/main/langdata/src/main/resources/com/ibm/icu/impl/data/icudata",
     "curr/": "icu4j/main/currdata/src/main/resources/com/ibm/icu/impl/data/icudata"
+  },
+  "duration": {
+    "directory": "data/duration",
+    "source_directory": "icu4j/main/core/src/main/resources/com/ibm/icu/impl/duration/impl/data",
+    "files": {
+      "index.txt": "5368062773ee777d9d550a215f7e7cd3143ce56d38c72b34baeac127af72b8a7",
+      "pfd_ar_EG.xml": "8de79164659d53fbd8405f9b6ee9b619ccfe584c915841a760ebd87680f2d05d",
+      "pfd_en.xml": "3f01d187a3d14d79e7a4fa3ca05f28ef31396b09bf2986debf44cf1690adc904",
+      "pfd_es.xml": "ad9446c51fc479a594a15229fc719f6685a902b77aff06279e0df47ae25da49a",
+      "pfd_fr.xml": "24deb2336468e4b8cf5f8828bd48ee226413c9f7ace8b952857e383f8d2ae86d",
+      "pfd_he_IL.xml": "81bb2fc1c73d09138929d6a07fa6e260114143d6687e78e3dfec0a6847f4424c",
+      "pfd_hi.xml": "03f2027bc43d4ebc4557e0b3c7e7649239128e6f87d7e703a258f83d43a656d2",
+      "pfd_it.xml": "510acd33c9f1c3b39e5f2f7da59c0f3fb7f470aff0583c5c5a5079bdd470cdb2",
+      "pfd_ja.xml": "d3dad204c7cf2236fd61ebf90549addad7f817869335dc4f0d7c9eb58564390f",
+      "pfd_ko.xml": "08bacf08b0952f0bbf63a7374b779c53a65e8f9759b6adb8a413f75d1c8a9650",
+      "pfd_ru.xml": "9a2129fcc0254636680b76f3b6cd846b9f1744252dac80efda1d725066d268ec",
+      "pfd_th.xml": "53c313f3cadae62c389edf5942404f4c62a74bf6da25242e8d3e39f2a5ae5119",
+      "pfd_zh_Hans.xml": "ac166a48112ff5e761c6d5c63280f1f94719c4a55fa804ba509b1bf5c9e79dbb",
+      "pfd_zh_Hans_SG.xml": "22577e6dd35387b961c8a1a63e06d6afca313bda68e98174a857c1b7baac3426",
+      "pfd_zh_Hant.xml": "008ae19bd8be5ff828acbfe1cc83d3f8beafccf2b06e229b24b799bbc7cda75f",
+      "pfd_zh_Hant_HK.xml": "db8b4590f6341364fc339ee4d9f73f3b16b8ac941631c89b18ca3d7e2409d012"
+    }
   }
 }
