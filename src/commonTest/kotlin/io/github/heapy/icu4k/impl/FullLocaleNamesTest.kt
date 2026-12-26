@@ -39,7 +39,11 @@ class FullLocaleNamesTest {
         } }
         assertEquals(setOf("", "en", "abcd"), ICUResourceBundle.getFullLocaleNameSet(base, loader))
         assertEquals(setOf(""), ICUResourceBundle.getFullLocaleNameSet("icu4k-test/full-names-missing", ICUResourceLoader { null }))
-        assertEquals(setOf("", "ja", "en", "fr", "de", "es", "el", "ko", "zh", "zh_Hant", "en_US", "en_US_POSIX", "Burmese_graphclust_model5_heavy", "Thai_graphclust_model4_heavy"), ICUResourceBundle.getFullLocaleNameSet("icu4k-test/embedded-break-names", object : ICUResourceLoader {
+        val embeddedNames = setOf(
+            "", "de", "el", "en", "en_US", "en_US_POSIX", "es", "fr", "it", "ja", "ko", "pt", "ru", "zh", "zh_Hant",
+            "Burmese_graphclust_model5_heavy", "Thai_graphclust_model4_heavy",
+        )
+        assertEquals(embeddedNames, ICUResourceBundle.getFullLocaleNameSet("icu4k-test/embedded-break-names", object : ICUResourceLoader {
             override fun getData(fullName: String) = null
             override fun visitResources(directory: String, visitor: (String) -> Unit) =
                 ICUResourceBundleReader.embeddedLoader.visitResources(ICUData.ICU_BRKITR_BASE_NAME + "/", visitor)
